@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Escala de Alunos — Ensina Mais Center Petrolina</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&display=swap">
+<link rel="stylesheet" href="css/escala.css">
+</head>
+<body>
+<header class="topo">
+  <div class="topo-in">
+    <div class="marca">
+      <h1>Escala de Alunos</h1>
+      <p>Ensina Mais Center Petrolina <span class="selo-demo" title="Todos os nomes e horários desta versão são fictícios">Protótipo · dados fictícios</span></p>
+    </div>
+    <nav class="abas" aria-label="Seções">
+      <a href="#grade" data-view="grade">Grade</a>
+      <a href="#alunos" data-view="alunos">Alunos</a>
+      <a href="#salas" data-view="salas">Salas e atividades</a>
+      <a href="#metas" data-view="metas">Metas</a>
+    </nav>
+  </div>
+</header>
+<div id="barra-salvar" class="barra-salvar"></div>
+
+<main id="app" class="app" tabindex="-1"></main>
+
+<div id="modal" class="modal" hidden>
+  <div class="modal-fundo" data-acao="fechar-modal"></div>
+  <div class="modal-caixa" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+    <div id="modal-corpo"></div>
+  </div>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<div id="impressao" class="impressao" aria-hidden="true"></div>
+
+<script src="js/regras.js"></script>
+<script src="js/dados-demo.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
