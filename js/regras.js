@@ -127,7 +127,7 @@
   /* ---------- pacotes 2027 (anuais e semestrais) ---------- */
   // APROF = Aprofundamento em Português OU em Matemática, escolhido na matrícula de cada aluno.
   const PLANOS = [
-    { id: 'avulso', nome: 'Avulso · itens separados', faixa: null, turnos: null, itens: [] },
+    { id: 'avulso', nome: 'Curso avulso (sem pacote)', faixa: null, turnos: null, itens: [] },
     { id: 'anual-alfab-2', nome: 'Anual · Alfabetização · 2 turnos', faixa: 'alfab', turnos: 2, itens: [['alfab', 2], ['robotica', 2], ['reforco-15', 2]] },
     { id: 'anual-13-2', nome: 'Anual · 1º ao 3º · 2 turnos', faixa: '13', turnos: 2, itens: [['APROF', 2], ['reforco-15', 2], ['oficinas', 2]] },
     { id: 'anual-13-3', nome: 'Anual · 1º ao 3º · 3 turnos', faixa: '13', turnos: 3, itens: [['APROF', 2], ['reforco-15', 3], ['oficinas', 4]] },

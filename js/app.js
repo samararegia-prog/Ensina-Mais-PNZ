@@ -87,7 +87,7 @@
     const p = a.nome.trim().split(/\s+/);
     return (p.length > 1 ? p[0] + ' ' + p[p.length - 1][0] + '.' : p[0]) + (HOMON[a.nome] > 1 ? ' #' + a.id : '');
   }
-  const nomePlano = (a) => (R.PLANO[a.plano] ? R.PLANO[a.plano].nome : 'Avulso · itens separados');
+  const nomePlano = (a) => (R.PLANO[a.plano] ? R.PLANO[a.plano].nome : 'Curso avulso (sem pacote)');
   const curso = (id) => R.cursoPorId(rasc, id);
   const cursoCurto = (id) => (curso(id) || { curto: id }).curto;
   const rotuloCurso = (c, id) => (c ? (c.cat === 'intervalo' ? 'Intervalo · lanche' : c.curto) : id);
@@ -533,13 +533,27 @@
     h += '<div class="ens-sec"><h3><span class="passo">1</span> Aluno</h3><div class="linha">' +
       '<label class="campo largo"><span>Nome completo</span><input type="text" id="ens-nome" data-ens="nome" value="' + esc(a.nome) + '" placeholder="Nome do aluno" autocomplete="off"></label>' +
       '<label class="campo"><span>Série</span><select id="ens-serie" data-ens="serie">' + R.SERIES.map((x) => opt(x, x, a.serie === x)).join('') + '</select></label>' +
-      '<label class="campo largo"><span>Plano</span><select id="ens-plano" data-ens="plano">' + R.PLANOS.filter((p) => !p.faixa || p.faixa === faixa || p.id === a.plano).map((p) => opt(p.id, p.nome, a.plano === p.id)).join('') + '</select></label>' +
+      '<label class="campo largo"><span>Plano</span><select id="ens-plano" data-ens="plano">' + opcoesPlano(a, faixa) + '</select></label>' +
       (temAprof ? '<label class="campo"><span>Aprofundamento do pacote</span><select id="ens-aprof" data-ens="aprof">' + opt('aprof-port', 'Português (seg e ter)', ens.aprof === 'aprof-port') + opt('aprof-mat', 'Matemática (qua e qui)', ens.aprof === 'aprof-mat') + '</select></label>' : '') +
       '<label class="campo"><span>Situação</span><select id="ens-sit" data-ens="situacao">' + opt('atual', 'Já frequenta o Center', a.situacao !== 'novo') + opt('novo', 'Aluno novo', a.situacao === 'novo') + '</select></label>' +
       '</div>' + (plano.faixa && plano.faixa !== faixa ? '<p class="erro-form">Este plano é de ' + esc(R.FAIXAS[plano.faixa]) + ' e o aluno está no ' + esc(a.serie) + '.</p>' : '') + '</div>';
 
     // 2. cursos
-    h += '<div class="ens-sec"><h3><span class="passo">2</span> Cursos contratados</h3>' + (a.plano !== 'avulso' ? '<p class="nota">Preenchido pelo pacote; dá para ajustar.</p>' : '') + '<div class="contratos">';
+    const avulso = a.plano === 'avulso';
+    h += '<div class="ens-sec"><h3><span class="passo">2</span> ' + (avulso ? 'Cursos avulsos' : 'Cursos contratados') + '</h3>';
+    if (avulso) {
+      h += '<p class="nota">Marque os cursos que o aluno comprou separadamente (ex.: só Aprofundamento em Português ou só em Matemática). Depois ajuste as horas por semana, se precisar.</p><div class="avulsos" role="group" aria-label="Cursos avulsos">';
+      R.ITENS.filter((it) => it.id !== 'oficinas').forEach((it) => {
+        const cs = it.cursos.map((id) => R.cursoPorId(s, id)).filter(Boolean);
+        if (!cs.some((x) => R.serieOk(x, a))) return;
+        const on = a.contratos.some((c) => c.item === it.id);
+        const c0 = cs[0];
+        h += '<button type="button" class="av-op cat-' + c0.cat + (on ? ' on' : '') + '" data-acao="ens-toggle-item" data-item="' + it.id + '" aria-pressed="' + on + '">' +
+          '<span class="caixa" aria-hidden="true">' + (on ? '✓' : '') + '</span><span><strong>' + esc(R.nomeItem(s, it.id)) + '</strong><small>' + esc(c0.status === 'definido' ? (c0.obs || '') : 'horário a definir') + '</small></span></button>';
+      });
+      h += '</div>';
+    } else h += '<p class="nota">Preenchido pelo pacote; dá para ajustar ou somar um curso avulso.</p>';
+    h += '<div class="contratos">';
     a.contratos.forEach((c, i) => {
       const linha = prog.linhas[i];
       h += '<div class="contrato"><select id="ens-ct-' + i + '" data-ens-ct="' + i + '" data-campo="item" aria-label="Curso">' +
@@ -551,8 +565,8 @@
         (linha ? '<span class="' + (linha.falta ? 'meta-falta' : 'meta-ok') + ' num">' + linha.tem + '/' + linha.horas + 'h no horário' + (linha.falta && linha.aDefinir ? ' · horário a definir' : '') + '</span>' : '') +
         '<button type="button" class="btn peq" data-acao="ens-rem-ct" data-i="' + i + '">Remover</button></div>';
     });
-    if (!a.contratos.length) h += '<p class="mudo">Nenhum curso. Adicione abaixo.</p>';
-    h += '</div><button type="button" class="btn peq" data-acao="ens-add-ct">+ Adicionar curso</button></div>';
+    if (!a.contratos.length) h += '<p class="mudo">' + (avulso ? 'Nenhum curso marcado.' : 'Nenhum curso. Adicione abaixo.') + '</p>';
+    h += '</div>' + (avulso ? '' : '<button type="button" class="btn peq" data-acao="ens-add-ct">+ Somar curso avulso ao pacote</button>') + '</div>';
 
     // 3. dias e horários
     h += '<div class="ens-sec"><h3><span class="passo">3</span> Dias e horários no Center</h3>' + (plano.turnos ? '<p class="nota">' + esc(plano.nome) + ': ' + plano.turnos + ' tardes por semana (14h às 17h ou 15h às 18h).</p>' : '') + '<div class="dias-ens">';
@@ -611,6 +625,13 @@
 
     alvo.innerHTML = h;
     if (foco) { const el = document.getElementById(foco); if (el) el.focus(); }
+  }
+
+  function opcoesPlano(a, faixa) {
+    const grupo = (rot, lista) => (lista.length ? '<optgroup label="' + esc(rot) + '">' + lista.map((p) => opt(p.id, p.nome, a.plano === p.id)).join('') + '</optgroup>' : '');
+    const visiveis = R.PLANOS.filter((p) => p.id !== 'avulso' && (p.faixa === faixa || p.id === a.plano));
+    return opt('avulso', 'Curso avulso (sem pacote)', a.plano === 'avulso') +
+      grupo('Pacotes anuais', visiveis.filter((p) => p.id.startsWith('anual'))) + grupo('Pacotes semestrais', visiveis.filter((p) => p.id.startsWith('sem')));
   }
 
   function painelOpcoes(s, slot) {
@@ -794,6 +815,20 @@
     'ens-montar': () => montarEns(false),
     'ens-limpar': () => { ens.alocs = []; ens.novas = []; ens.pendentes = null; ens.aviso = 'Horário limpo. Nada foi salvo ainda.'; desenharEns(); },
     'ens-add-ct': () => { ens.aluno.contratos.push({ item: R.faixaDaSerie(ens.aluno.serie) === '69' ? 'reforco-69-port' : 'reforco-15', horas: 2 }); desenharEns(); },
+    'ens-toggle-item': (el) => {
+      const a = ens.aluno; const it = el.dataset.item;
+      const i = a.contratos.findIndex((c) => c.item === it);
+      if (i >= 0) {
+        a.contratos.splice(i, 1);
+        const cursos = (R.ITEM[it] || { cursos: [it] }).cursos;
+        ens.alocs = ens.alocs.filter((x) => !cursos.includes(x.curso));
+      } else {
+        const c = R.cursoPorId(rasc, (R.ITEM[it] || { cursos: [it] }).cursos[0]);
+        a.contratos.push({ item: it, horas: (c && c.carga) || 2 });
+      }
+      ens.aviso = null;
+      desenharEns();
+    },
     'ens-rem-ct': (el) => { ens.aluno.contratos.splice(Number(el.dataset.i), 1); desenharEns(); },
     'ens-salvar': salvarEns,
     'ens-excluir': () => {
@@ -870,6 +905,9 @@
       } else if (campo === 'plano') {
         a.plano = t.value;
         if (a.plano !== 'avulso') a.contratos = R.contratosDoPlano(a.plano, ens.aprof);
+        else { a.contratos = []; ens.aviso = 'Curso avulso: marque no passo 2 os cursos que o aluno comprou.'; }
+        const validos = new Set(a.contratos.flatMap((c) => (R.ITEM[c.item] || { cursos: [c.item] }).cursos).concat(['intervalo']));
+        ens.alocs = ens.alocs.filter((x) => validos.has(x.curso));
       } else if (campo === 'aprof') {
         const antigo = ens.aprof === 'aprof-port' ? 'aprof-mat' : 'aprof-port';
         ens.aprof = t.value;

@@ -34,7 +34,7 @@ Os dados ficam salvos só no navegador em uso. Use **Exportar backup** para guar
 ## Ensalar um aluno
 
 1. **Aluno**: nome, série, plano (pacote anual, semestral ou avulso), **aprofundamento do pacote** (Português, seg e ter, ou Matemática, qua e qui) e situação. Trocar o aprofundamento remonta o horário.
-2. **Cursos contratados**: preenchidos pelo pacote, com as horas por semana; dá para ajustar.
+2. **Cursos contratados**: no pacote, vêm preenchidos com as horas por semana (dá para ajustar ou somar um curso avulso). Com o plano **Curso avulso (sem pacote)**, aparecem os cursos da série do aluno para marcar, por exemplo só Aprofundamento em Português ou só em Matemática.
 3. **Dias e horários no Center**: marque os dias e a hora de chegada e saída.
 4. **Horário da semana**: clique em um horário e escolha a atividade. Só ficam liberadas as opções:
    - ofertadas naquele horário na Grade 2027;
