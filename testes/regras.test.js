@@ -64,32 +64,43 @@ teste('duas turmas na mesma sala no mesmo horário é bloqueado', () => {
   assert.ok(R.validar(s).erros.some((e) => e.tipo === 'sala-dupla'));
 });
 
-teste('montar horário de aluno novo preserva os outros e aponta oficinas a definir', () => {
+teste('montar horário de aluno novo: aprofundamento e reforço primeiro, oficina completa as horas', () => {
   const s = R.clonar(demo);
   s.alunos.push({ id: '900', nome: 'Aluno Novo', serie: '2º ano', plano: 'anual-13-2', contratos: R.contratosDoPlano('anual-13-2', 'aprof-port'),
     presenca: { seg: { entrada: 14, saida: 17 }, ter: null, qua: { entrada: 14, saida: 17 }, qui: null, sex: null }, situacao: 'novo' });
   const r = R.montarHorario(s, '900');
   assert.ok(R.validar(r.estado).ok);
-  const p = R.progresso(r.estado, aluno('900', r.estado));
+  const a = aluno('900', r.estado);
+  const p = R.progresso(r.estado, a);
   const tem = Object.fromEntries(p.linhas.map((l) => [l.item, l.tem]));
-  assert.strictEqual(tem['aprof-port'], 2);
-  assert.strictEqual(tem['reforco-15'], 2);
-  assert.strictEqual(tem.oficinas, 0);
-  assert.ok(r.pendentes.some((x) => x.item === 'oficinas' && /não definido/.test(x.motivo)));
-  assert.ok(p.intervalos.length >= 1 && p.intervalos.length <= 2, 'no máximo um intervalo por dia');
-  s.alocacoes.forEach((a) => assert.ok(r.estado.alocacoes.some((b) => b.alunoId === a.alunoId && b.slot === a.slot && b.curso === a.curso)));
+  assert.deepStrictEqual(tem, { 'aprof-port': 2, 'reforco-15': 2, oficinas: 2 });
+  assert.deepStrictEqual(R.pendenciasAluno(r.estado, a).semAtividade, []);
+  s.alocacoes.forEach((x) => assert.ok(r.estado.alocacoes.some((y) => y.alunoId === x.alunoId && y.slot === x.slot && y.curso === x.curso)));
 });
 
-teste('quando a oficina ganha horário, a montagem encaixa', () => {
+teste('pacote com Aprofundamento em Matemática usa a turma de quarta e quinta', () => {
   const s = R.clonar(demo);
-  const socio = s.cursos.find((c) => c.id === 'socio');
-  socio.status = 'definido';
-  socio.janelas = [{ dia: 'qua', inicio: 14, fim: 18 }];
-  const ana = s.alunos.find((a) => a.nome === 'Ana Clara Souza');
-  const r = R.montarHorario(s, ana.id);
-  const p = R.progresso(r.estado, aluno(ana.id, r.estado));
-  assert.ok(p.linhas.find((l) => l.item === 'oficinas').tem >= 1);
-  assert.ok(R.validar(r.estado).ok);
+  s.alunos.push({ id: '902', nome: 'Aluna Mat', serie: '4º ano', plano: 'anual-45-2', contratos: R.contratosDoPlano('anual-45-2', 'aprof-mat'),
+    presenca: { seg: null, ter: null, qua: { entrada: 14, saida: 17 }, qui: { entrada: 14, saida: 17 }, sex: null }, situacao: 'novo' });
+  const r = R.montarHorario(s, '902');
+  const al = R.alocacoesDoAluno(r.estado, '902').filter((x) => x.curso === 'aprof-mat');
+  assert.strictEqual(al.length, 2);
+  assert.ok(al.every((x) => /^(qua|qui)-/.test(x.slot)));
+});
+
+teste('oficina é encaixe: horas que sobram viram oficina (segunda a quinta), sem aviso de excesso', () => {
+  const s = R.clonar(demo);
+  s.alunos.push({ id: '901', nome: 'Aluno Encaixe', serie: '3º ano', plano: 'anual-13-2', contratos: R.contratosDoPlano('anual-13-2', 'aprof-port'),
+    presenca: { seg: { entrada: 14, saida: 18 }, ter: null, qua: { entrada: 14, saida: 18 }, qui: null, sex: null }, situacao: 'novo' });
+  const r = R.montarHorario(s, '901');
+  const v = R.validar(r.estado);
+  assert.ok(v.ok);
+  assert.ok(!v.avisos.some((x) => (x.alunoIds || []).includes('901')));
+  const a = aluno('901', r.estado);
+  assert.deepStrictEqual(R.pendenciasAluno(r.estado, a).semAtividade, []);
+  const ofi = R.alocacoesDoAluno(r.estado, '901').filter((x) => ['leitura', 'socio'].includes(x.curso));
+  assert.ok(ofi.length >= 2);
+  assert.ok(R.CURSOS_PADRAO.find((c) => c.id === 'leitura').janelas.every((j) => ['seg', 'ter', 'qua', 'qui'].includes(j.dia)));
 });
 
 teste('pacotes 2027: horas por semana batem com as tabelas', () => {

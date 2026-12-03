@@ -33,7 +33,7 @@ Os dados ficam salvos só no navegador em uso. Use **Exportar backup** para guar
 
 ## Ensalar um aluno
 
-1. **Aluno**: nome, série, plano (pacote anual, semestral ou avulso), curso Turma da Mônica (Aprofundamento em Português ou Matemática) e situação.
+1. **Aluno**: nome, série, plano (pacote anual, semestral ou avulso), **aprofundamento do pacote** (Português, seg e ter, ou Matemática, qua e qui) e situação. Trocar o aprofundamento remonta o horário.
 2. **Cursos contratados**: preenchidos pelo pacote, com as horas por semana; dá para ajustar.
 3. **Dias e horários no Center**: marque os dias e a hora de chegada e saída.
 4. **Horário da semana**: clique em um horário e escolha a atividade. Só ficam liberadas as opções:
@@ -45,7 +45,7 @@ Os dados ficam salvos só no navegador em uso. Use **Exportar backup** para guar
 
    Opções bloqueadas mostram o motivo (ex.: "Mesas 1º–5º lotada (5/5)").
 
-**Montar horário automaticamente** encaixa primeiro os cursos com menos opções, em blocos de 2h quando possível, e coloca **um intervalo por dia** na Brinquedoteca, na hora livre mais próxima das 15h. O que não couber fica listado como pendência. Nada é gravado até você clicar em **Cadastrar aluno / Salvar ensalamento** e depois em **Salvar** na barra.
+**Montar horário automaticamente** segue a prioridade do Center: primeiro **aprofundamento e reforço** (e os demais cursos com turma fixa), depois as **oficinas** contratadas. Se sobrar hora livre, coloca um intervalo por dia na Brinquedoteca e completa o resto com **oficina de encaixe** (Leitura ou Socioemocional), para o aluno não ficar com hora vaga. O que não couber fica listado como pendência. Nada é gravado até você clicar em **Cadastrar aluno / Salvar ensalamento** e depois em **Salvar** na barra.
 
 O cadastro e o **Salvar** ficam bloqueados enquanto houver choque, sala acima da capacidade, curso fora do horário ofertado ou da série do aluno.
 
@@ -53,7 +53,7 @@ O cadastro e o **Salvar** ficam bloqueados enquanto houver choque, sala acima da
 
 No planner, a faixa amarela tem três botões:
 
-1. **Ensalar aluno novo**: Laura, 2º ano, Pacote Anual 1º ao 3º (2 tardes), segunda e quarta. O horário é montado automaticamente; Oficinas ficam pendentes (horário a definir).
+1. **Ensalar aluno novo**: Laura, 2º ano, Pacote Anual 1º ao 3º (2 tardes), segunda e quarta. O horário é montado automaticamente (aprofundamento e reforço primeiro, oficina nas horas que sobram). Trocar o aprofundamento para Matemática leva o curso para quarta.
 2. **Choque de horário**: Tiago, 6º ano, com Aprofundamento em Português e Reforço de Português no mesmo horário de segunda. O sistema acusa o choque e não deixa salvar; a saída é usar a turma de terça do Reforço.
 3. **Sala lotada**: Beatriz, 3º ano, Reforço na terça às 16h. As mesas redondas já estão com 5/5 e a opção aparece bloqueada.
 
@@ -65,7 +65,9 @@ No planner, a faixa amarela tem três botões:
 - Alfabetização: sexta, 14h–18h (sala de Apoio Escolar).
 - Robótica: ter e sex, 14h–18h.
 - Reforço 1º–5º: seg a qui, nas mesas redondas. Reforço 6º–9º: Português seg 14–16 ou ter 15–17; Matemática qua 14–16 ou qui 15–17; Ciências qui 14–17, nas cadeiras.
-- **A definir** (aparecem como pendência): Programação, Passaporte da Leitura e Oficina Socioemocional.
+- Oficinas (Passaporte da Leitura e Socioemocional): horário aberto de segunda a quinta, 14h–18h, usadas como encaixe nas horas livres do aluno.
+- **A definir** (aparece como pendência): Programação.
+- Pacotes: o aprofundamento pode ser de Português ou de Matemática.
 - Lugares: 10 por sala; Reforço com 5 nas mesas e 5 nas cadeiras. Tudo ajustável em "Cursos e horários".
 
 ## Testes das regras

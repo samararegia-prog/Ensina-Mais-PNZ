@@ -25,7 +25,17 @@
   function gravar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sem armazenamento */ } }
 
   const estadoValido = (o) => o && o.versao === 2 && Array.isArray(o.alunos) && Array.isArray(o.cursos) && Array.isArray(o.salas) && Array.isArray(o.alocacoes);
+  const REV = 2; // rev 2: oficinas com horário aberto seg–qui, 14h–18h
   function normalizar(o) {
+    if ((o.rev || 1) < REV) {
+      if (o.alunos.every((a) => a.demo)) return Object.assign(D.criarDemo(), { rev: REV });
+      ['leitura', 'socio'].forEach((id) => {
+        const c = o.cursos.find((x) => x.id === id);
+        const novo = R.CURSOS_PADRAO.find((x) => x.id === id);
+        if (c && c.status !== 'definido' && !(c.janelas || []).length) Object.assign(c, R.clonar(novo));
+      });
+      o.rev = REV;
+    }
     o.proximoId = o.proximoId || (Math.max(0, ...o.alunos.map((a) => Number(a.id) || 0)) + 1);
     o.alunos.forEach((a) => { a.presenca = a.presenca || {}; a.contratos = a.contratos || []; });
     return o;
@@ -183,7 +193,8 @@
     const ids = R.ocupantes(rasc, slot, col.sala, col.zona);
     const cap = R.capacidade(rasc, col.sala, col.zona);
     const cursos = cursosDaColuna(col);
-    const ofertados = cursos.filter((c) => R.ofertado(c, slot));
+    const emUso = R.cursosNaSala(rasc, slot, col.sala).map(curso).filter((c) => c && (!col.zona || R.zonaDoCurso(rasc, c) === col.zona));
+    const ofertados = emUso.length ? emUso : cursos.filter((c) => R.ofertado(c, slot));
     let h = '<td class="cel st-' + st + '">';
     h += '<div class="cel-topo"><span class="atv">' + (ofertados.length ? esc(ofertados.map((c) => rotuloCurso(c)).join(' · ')) : st === 'a-definir' ? 'Horário a definir' : 'Sem turma') + '</span>' +
       (ofertados.length || ids.length ? '<span class="cont">' + ids.length + '/' + cap + '</span>' : '') + '</div>';
@@ -306,8 +317,8 @@
     });
     h += '</div></section>';
 
-    h += '<section class="cartao"><h2>Pacotes 2027</h2><p class="mudo">Horas por semana de cada pacote. Ao escolher um pacote no ensalamento, os cursos são preenchidos com estas horas e podem ser ajustados.</p><div class="tab-simples-wrap"><table class="simples"><thead><tr><th>Pacote</th><th>Tardes</th><th>O que inclui (h/semana)</th><th class="num">Total</th></tr></thead><tbody>' +
-      R.PLANOS.filter((p) => p.id !== 'avulso').map((p) => '<tr><td>' + esc(p.nome) + '</td><td class="num">' + p.turnos + '</td><td>' + p.itens.map(([i, hh]) => esc(i === 'APROF' ? 'Aprofundamento (Port. ou Mat.)' : R.nomeItem(rasc, i)) + ' ' + hh + 'h').join(' · ') + '</td><td class="num">' + p.itens.reduce((n, x) => n + x[1], 0) + 'h</td></tr>').join('') +
+    h += '<section class="cartao"><h2>Pacotes 2027</h2><p class="mudo">Horas por semana de cada pacote. O aprofundamento pode ser de Português ou de Matemática, escolhido no ensalamento de cada aluno. A montagem automática encaixa primeiro o aprofundamento e o reforço; as oficinas completam as horas livres.</p><div class="tab-simples-wrap"><table class="simples"><thead><tr><th>Pacote</th><th>Tardes</th><th>O que inclui (h/semana)</th><th class="num">Total</th></tr></thead><tbody>' +
+      R.PLANOS.filter((p) => p.id !== 'avulso').map((p) => '<tr><td>' + esc(p.nome) + '</td><td class="num">' + p.turnos + '</td><td>' + p.itens.map(([i, hh]) => esc(i === 'APROF' ? 'Aprofundamento em Português ou Matemática' : R.nomeItem(rasc, i)) + ' ' + hh + 'h').join(' · ') + '</td><td class="num">' + p.itens.reduce((n, x) => n + x[1], 0) + 'h</td></tr>').join('') +
       '</tbody></table></div></section>';
     return h;
   }
@@ -518,7 +529,7 @@
       '<label class="campo largo"><span>Nome completo</span><input type="text" id="ens-nome" data-ens="nome" value="' + esc(a.nome) + '" placeholder="Nome do aluno" autocomplete="off"></label>' +
       '<label class="campo"><span>Série</span><select id="ens-serie" data-ens="serie">' + R.SERIES.map((x) => opt(x, x, a.serie === x)).join('') + '</select></label>' +
       '<label class="campo largo"><span>Plano</span><select id="ens-plano" data-ens="plano">' + R.PLANOS.filter((p) => !p.faixa || p.faixa === faixa || p.id === a.plano).map((p) => opt(p.id, p.nome, a.plano === p.id)).join('') + '</select></label>' +
-      (temAprof ? '<label class="campo"><span>Curso Turma da Mônica</span><select id="ens-aprof" data-ens="aprof">' + opt('aprof-port', 'Aprofundamento em Português', ens.aprof === 'aprof-port') + opt('aprof-mat', 'Aprofundamento em Matemática', ens.aprof === 'aprof-mat') + '</select></label>' : '') +
+      (temAprof ? '<label class="campo"><span>Aprofundamento do pacote</span><select id="ens-aprof" data-ens="aprof">' + opt('aprof-port', 'Português (seg e ter)', ens.aprof === 'aprof-port') + opt('aprof-mat', 'Matemática (qua e qui)', ens.aprof === 'aprof-mat') + '</select></label>' : '') +
       '<label class="campo"><span>Situação</span><select id="ens-sit" data-ens="situacao">' + opt('atual', 'Já frequenta o Center', a.situacao !== 'novo') + opt('novo', 'Aluno novo', a.situacao === 'novo') + '</select></label>' +
       '</div>' + (plano.faixa && plano.faixa !== faixa ? '<p class="erro-form">Este plano é de ' + esc(R.FAIXAS[plano.faixa]) + ' e o aluno está no ' + esc(a.serie) + '.</p>' : '') + '</div>';
 
@@ -796,9 +807,9 @@
           presenca: Object.assign(presencaVazia(), { seg: { entrada: 14, saida: 17 }, qua: { entrada: 14, saida: 17 } }) }),
         montarAoAbrir: true,
         nota: { titulo: 'Situação 1 · Ensalar aluno novo', p: [
-          'Laura (fictícia), 2º ano, Pacote Anual 1º ao 3º de 2 tardes com Aprofundamento em Português, vem segunda e quarta das 14h às 17h.',
-          'O sistema montou o horário: Aprofundamento em Português na segunda (só é ofertado segunda e terça), Reforço nas mesas redondas e um intervalo por dia na Brinquedoteca.',
-          'As 2h de Oficinas ficam pendentes porque a grade ainda não tem horário para Leitura e Socioemocional. Clique em qualquer horário para trocar a atividade e depois em “Cadastrar aluno”.'] },
+          'Laura (fictícia), 2º ano, Pacote Anual 1º ao 3º de 2 tardes, vem segunda e quarta das 14h às 17h.',
+          'O sistema encaixou primeiro o Aprofundamento (Português, na segunda) e o Reforço nas mesas redondas; as horas que sobraram viraram Oficina (Leitura ou Socioemocional), que tem horário aberto de segunda a quinta.',
+          'Troque “Aprofundamento do pacote” para Matemática: o aprofundamento vai para quarta e o horário é remontado. Clique em qualquer horário para trocar a atividade e depois em “Cadastrar aluno”.'] },
       });
     },
     'demo2': () => {
@@ -855,8 +866,16 @@
         a.plano = t.value;
         if (a.plano !== 'avulso') a.contratos = R.contratosDoPlano(a.plano, ens.aprof);
       } else if (campo === 'aprof') {
+        const antigo = ens.aprof === 'aprof-port' ? 'aprof-mat' : 'aprof-port';
         ens.aprof = t.value;
         a.contratos.forEach((c) => { if (c.item === 'aprof-port' || c.item === 'aprof-mat') c.item = ens.aprof; });
+        // tira o aprofundamento antigo (e as oficinas de encaixe) e remonta, priorizando o novo aprofundamento
+        const sai = new Set([antigo, ens.aprof === 'aprof-port' ? 'aprof-mat' : 'aprof-port', 'leitura', 'socio', 'intervalo']);
+        if (ens.alocs.some((x) => x.curso === antigo || x.curso === 'aprof-port' || x.curso === 'aprof-mat')) {
+          ens.alocs = ens.alocs.filter((x) => !sai.has(x.curso));
+          montarEns(true);
+          ens.aviso = 'Aprofundamento trocado para ' + (ens.aprof === 'aprof-mat' ? 'Matemática' : 'Português') + ': o horário foi remontado (contorno tracejado). Nada foi salvo ainda.';
+        }
       } else if (campo === 'situacao') a.situacao = t.value;
       desenharEns();
       return;

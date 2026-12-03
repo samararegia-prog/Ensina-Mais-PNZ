@@ -95,9 +95,9 @@
     { id: 'reforco-69-cien', nome: 'Reforço 6º ao 9º · Ciências', curto: 'Reforço Ciências 6º–9º', sala: 'reforco', zona: 'cadeiras', cat: 'reforco',
       series: [6, 9], carga: 2, bloco: 2, status: 'definido', janelas: [{ dia: 'qui', inicio: 14, fim: 17 }], obs: 'Quinta, 14h às 17h' },
     { id: 'leitura', nome: 'Passaporte da Leitura', curto: 'Leitura', sala: 'oficinas', cat: 'oficina',
-      series: [0, 9], carga: 2, bloco: 1, status: 'a-definir', janelas: [], obs: 'Dias e horários a definir' },
+      series: [0, 9], carga: 2, bloco: 1, status: 'definido', janelas: J(['seg', 'ter', 'qua', 'qui'], 14, 18), obs: 'Horário aberto de segunda a quinta, 14h às 18h · encaixe nas horas livres' },
     { id: 'socio', nome: 'Oficina Socioemocional', curto: 'Socioemocional', sala: 'oficinas', cat: 'oficina',
-      series: [0, 9], carga: 2, bloco: 1, status: 'a-definir', janelas: [], obs: 'Carga de 2h · dias e horários a definir' },
+      series: [0, 9], carga: 2, bloco: 1, status: 'definido', janelas: J(['seg', 'ter', 'qua', 'qui'], 14, 18), obs: 'Horário aberto de segunda a quinta, 14h às 18h · encaixe nas horas livres' },
     { id: 'intervalo', nome: 'Intervalo · lanche e descanso', curto: 'Intervalo', sala: 'brinquedoteca', cat: 'intervalo',
       series: [0, 9], carga: 0, bloco: 1, status: 'definido', janelas: J(DIAS.map((d) => d.id), 14, 18),
       obs: 'Brinquedoteca: lanche, descanso e espera dos pais' },
@@ -124,7 +124,7 @@
   const PRIORIDADE = ['alfab', 'aprof-port', 'aprof-mat', 'prog', 'robotica', 'reforco-69-port', 'reforco-69-mat', 'reforco-69-cien', 'reforco-15', 'leitura', 'socio', 'oficinas'];
 
   /* ---------- pacotes 2027 (anuais e semestrais) ---------- */
-  // APROF = Aprofundamento em Português ou Matemática, escolhido na matrícula.
+  // APROF = Aprofundamento em Português OU em Matemática, escolhido na matrícula de cada aluno.
   const PLANOS = [
     { id: 'avulso', nome: 'Avulso · itens separados', faixa: null, turnos: null, itens: [] },
     { id: 'anual-alfab-2', nome: 'Anual · Alfabetização · 2 turnos', faixa: 'alfab', turnos: 2, itens: [['alfab', 2], ['robotica', 2], ['reforco-15', 2]] },
@@ -345,7 +345,7 @@
         const c = cursoPorId(estado, a.curso);
         aviso({ tipo: 'extra', slot: a.slot, alunoIds: [al.id], celulas: [], msg: nome(al.id) + ': ' + (c ? c.curto : a.curso) + ' em ' + nomeSlot(a.slot) + ' não está entre os cursos contratados.' });
       });
-      p.linhas.filter((l) => l.sobra > 0).forEach((l) => aviso({ tipo: 'sobra', alunoIds: [al.id], celulas: [], msg: nome(al.id) + ': ' + l.nome + ' tem ' + l.tem + 'h no horário para ' + l.horas + 'h contratadas.' }));
+      p.linhas.filter((l) => l.sobra > 0 && !l.cursos.every((id) => (cursoPorId(estado, id) || {}).cat === 'oficina')).forEach((l) => aviso({ tipo: 'sobra', alunoIds: [al.id], celulas: [], msg: nome(al.id) + ': ' + l.nome + ' tem ' + l.tem + 'h no horário para ' + l.horas + 'h contratadas.' }));
       const plano = PLANO[al.plano];
       const dias = DIAS.filter((d) => al.presenca && al.presenca[d.id]).length;
       if (plano && plano.turnos && dias !== plano.turnos) aviso({ tipo: 'turnos', alunoIds: [al.id], celulas: [], msg: nome(al.id) + ': ' + plano.nome + ' prevê ' + plano.turnos + ' tardes, e o aluno vem em ' + dias + '.' });
@@ -362,7 +362,7 @@
    * Devolve um novo estado; não altera o recebido.
    */
   function montarHorario(estado, alunoId, opcoes) {
-    const op = Object.assign({ intervalo: true }, opcoes);
+    const op = Object.assign({ intervalo: true, encaixeOficina: true }, opcoes);
     const s = clonar(estado);
     const aluno = mapaAlunos(s)[alunoId];
     if (!aluno) return { estado: s, novas: [], pendentes: [] };
@@ -372,10 +372,14 @@
     const marcar = (cursoId, slot) => { const a = { alunoId, slot, curso: cursoId }; s.alocacoes.push(a); novas.push(a); };
 
     const p = progresso(s, aluno);
+    const cursosOficina = [...new Set(p.linhas.flatMap((l) => l.cursos).filter((id) => (cursoPorId(s, id) || {}).cat === 'oficina'))];
     // Primeiro o curso com menos horários possíveis para este aluno; depois a ordem de prioridade.
     const flex = (l) => slotsPresenca(aluno).filter((sl) => livre(sl) && l.cursos.some((c) => podeAlocar(s, aluno, c, sl) === null)).length;
     p.linhas.forEach((l) => { l.flex = flex(l); });
+    // Oficinas ficam por último: são o encaixe das horas que sobram depois do aprofundamento e do reforço.
+    const ehOficina = (l) => l.cursos.every((id) => (cursoPorId(s, id) || {}).cat === 'oficina');
     const linhas = p.linhas.slice().sort((x, y) => {
+      if (ehOficina(x) !== ehOficina(y)) return ehOficina(x) ? 1 : -1;
       if (x.flex !== y.flex) return x.flex - y.flex;
       const px = PRIORIDADE.indexOf(x.item); const py = PRIORIDADE.indexOf(y.item);
       return (px < 0 ? 99 : px) - (py < 0 ? 99 : py);
@@ -432,6 +436,15 @@
         const sl = ordem.find((x) => podeAlocar(s, aluno, 'intervalo', x) === null);
         if (sl) marcar('intervalo', sl);
       }
+      // Horas que ainda sobram: encaixe em oficina (se o aluno tem oficinas no contrato).
+      if (op.encaixeOficina) {
+        livres.filter(livre).forEach((sl) => {
+          const opcoes = cursosOficina.slice().sort((a, b) => cursosNaSala(s, sl, (cursoPorId(s, b) || {}).sala).includes(b) - cursosNaSala(s, sl, (cursoPorId(s, a) || {}).sala).includes(a)
+            || alocacoesDoAluno(s, alunoId).filter((x) => x.curso === a).length - alocacoesDoAluno(s, alunoId).filter((x) => x.curso === b).length);
+          const c = opcoes.find((id) => podeAlocar(s, aluno, id, sl) === null);
+          if (c) marcar(c, sl);
+        });
+      }
       livres.filter(livre).forEach((sl) => pendentes.push({ slot: sl, motivo: 'hora sem atividade' }));
     });
     return { estado: s, novas, pendentes };
@@ -453,7 +466,7 @@
   }
 
   function estadoInicial() {
-    return { versao: 2, salas: clonar(SALAS_PADRAO), cursos: clonar(CURSOS_PADRAO), alunos: [], alocacoes: [], proximoId: 1 };
+    return { versao: 2, rev: 2, salas: clonar(SALAS_PADRAO), cursos: clonar(CURSOS_PADRAO), alunos: [], alocacoes: [], proximoId: 1 };
   }
 
   Object.assign(exportar, {
