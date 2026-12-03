@@ -25,7 +25,7 @@
   function gravar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sem armazenamento */ } }
 
   const estadoValido = (o) => o && o.versao === 2 && Array.isArray(o.alunos) && Array.isArray(o.cursos) && Array.isArray(o.salas) && Array.isArray(o.alocacoes);
-  const REV = 6; // rev 6: reforço 6º–9º único, seg–qui · rev 2: oficinas seg–qui 14h–18h · rev 3: Programação sexta 14h–18h · rev 4: Apoio com mais de uma turma · rev 5: sala de Alfabetização
+  const REV = 7; // rev 6: reforço 6º–9º único, seg–qui · rev 2: oficinas seg–qui 14h–18h · rev 3: Programação sexta 14h–18h · rev 4: Apoio com mais de uma turma · rev 5: sala de Alfabetização
   function normalizar(o) {
     if ((o.rev || 1) < REV) {
       if (o.alunos.every((a) => a.demo)) return Object.assign(D.criarDemo(), { rev: REV });
@@ -39,20 +39,34 @@
       if (!o.salas.some((x) => x.id === 'alfab')) o.salas.splice(o.salas.findIndex((x) => x.id === 'apoio') + 1, 0, R.clonar(R.SALAS_PADRAO.find((x) => x.id === 'alfab')));
       const alf = o.cursos.find((x) => x.id === 'alfab');
       if (alf) alf.sala = 'alfab';
-      const antigos = ['reforco-69-port', 'reforco-69-mat', 'reforco-69-cien'];
-      if (o.cursos.some((c) => antigos.includes(c.id))) {
-        o.cursos = o.cursos.filter((c) => !antigos.includes(c.id));
-        const i15 = o.cursos.findIndex((c) => c.id === 'reforco-15');
-        o.cursos.splice(i15 + 1, 0, R.clonar(R.CURSOS_PADRAO.find((c) => c.id === 'reforco-69')));
-        const r15 = o.cursos.find((c) => c.id === 'reforco-15');
-        if (r15) r15.obs = R.CURSOS_PADRAO.find((c) => c.id === 'reforco-15').obs;
-        o.alocacoes.forEach((x) => { if (antigos.includes(x.curso)) x.curso = 'reforco-69'; });
-        o.alunos.forEach((a) => {
-          const h = a.contratos.filter((c) => antigos.includes(c.item)).reduce((n, c) => n + c.horas, 0);
-          if (!h) return;
-          a.contratos = a.contratos.filter((c) => !antigos.includes(c.item)).concat([{ item: 'reforco-69', horas: h }]);
-        });
+      // rev 7: Reforço 1º–5º e 6º–9º em salas separadas; 6º–9º volta a ter Português, Matemática e Ciências
+      if (o.salas.some((x) => x.id === 'reforco')) {
+        const velha = o.salas.find((x) => x.id === 'reforco');
+        const novas = ['reforco15', 'reforco69'].map((id) => R.clonar(R.SALAS_PADRAO.find((x) => x.id === id)));
+        (velha.zonas || []).forEach((z) => { if (z.id === 'mesas') novas[0].capacidade = z.capacidade; if (z.id === 'cadeiras') novas[1].capacidade = z.capacidade; });
+        o.salas.splice(o.salas.indexOf(velha), 1, ...novas);
       }
+      const subs = ['reforco-69-port', 'reforco-69-mat', 'reforco-69-cien'];
+      const padrao = (id) => R.clonar(R.CURSOS_PADRAO.find((c) => c.id === id));
+      const pos = Math.max(0, o.cursos.findIndex((c) => c.cat === 'reforco'));
+      const subsAntigos = subs.map((id) => o.cursos.find((c) => c.id === id)).filter(Boolean);
+      o.cursos = o.cursos.filter((c) => c.cat !== 'reforco');
+      const novosRef = ['reforco-15'].concat(subs).map((id) => {
+        const velho = subsAntigos.find((c) => c.id === id);
+        return velho ? Object.assign(velho, { sala: 'reforco69', zona: undefined }) : padrao(id);
+      });
+      o.cursos.splice(pos, 0, ...novosRef);
+      // reforço 6º–9º único (rev 6) → matéria conforme o dia/horário marcado
+      const materia = (slot) => subs.find((id) => R.ofertado(padrao(id), slot)) || 'reforco-69-port';
+      o.alocacoes.forEach((x) => { if (x.curso === 'reforco-69') x.curso = materia(x.slot); });
+      o.alunos.forEach((a) => {
+        const c69 = a.contratos.find((c) => c.item === 'reforco-69');
+        if (!c69) return;
+        const conta = {};
+        o.alocacoes.filter((x) => x.alunoId === a.id && subs.includes(x.curso)).forEach((x) => { conta[x.curso] = (conta[x.curso] || 0) + 1; });
+        const itens = Object.keys(conta).length ? Object.entries(conta).map(([item, horas]) => ({ item, horas })) : [{ item: 'reforco-69-port', horas: c69.horas }];
+        a.contratos = a.contratos.filter((c) => c.item !== 'reforco-69').concat(itens);
+      });
       o.rev = REV;
     }
     o.proximoId = o.proximoId || (Math.max(0, ...o.alunos.map((a) => Number(a.id) || 0)) + 1);
@@ -313,7 +327,7 @@
   /* ---------- tela: cursos e horários ---------- */
 
   function viewCursos() {
-    let h = '<section class="cartao"><h2>Salas e lugares</h2><p class="mudo">Quantos alunos cabem em cada sala por horário. O Reforço tem lugares separados para as mesas redondas (1º ao 5º) e as cadeiras (6º ao 9º).</p>' +
+    let h = '<section class="cartao"><h2>Salas e lugares</h2><p class="mudo">Quantos alunos cabem em cada sala por horário. O Reforço 1º ao 5º (mesas redondas) e o Reforço 6º ao 9º (cadeiras) são salas separadas. No 6º ao 9º, Português, Matemática e Ciências podem acontecer juntas, dividindo os lugares.</p>' +
       '<div class="tab-simples-wrap"><table class="simples"><thead><tr><th>Sala</th><th>Uso</th><th>Lugares por horário</th></tr></thead><tbody>';
     rasc.salas.forEach((s) => {
       h += '<tr><td><strong>' + esc(s.nome) + '</strong></td><td>' + esc(s.descricao || '') + '</td><td>' +
@@ -539,8 +553,7 @@
     const errosAluno = vS.erros.filter((e) => (e.alunoIds || []).includes(a.id));
     const prog = R.progresso(s, a);
     const nDias = R.DIAS.filter((d) => a.presenca[d.id]).length;
-    const refItem = a.contratos.find((c) => (R.ITEM[c.item] || { cursos: [] }).cursos.some((id) => (R.cursoPorId(s, id) || {}).cat === 'reforco'));
-    const refCurso = refItem ? R.ITEM[refItem.item].cursos[0] : null;
+    const refCursos = [...new Set(a.contratos.flatMap((c) => (R.ITEM[c.item] || { cursos: [] }).cursos).filter((id) => (R.cursoPorId(s, id) || {}).cat === 'reforco'))];
 
     let h = cabModal(ens.novo ? 'Ensalar novo aluno' : 'Ensalamento · ' + esc(a.nome || 'aluno'), 'Identificador interno #' + esc(a.id) + '. Preencha os dados, os cursos e os dias e horários; depois escolha a atividade de cada horário ou use “Montar horário automaticamente”.');
     if (ens.nota) h += '<div class="explica"><strong>' + esc(ens.nota.titulo) + '</strong>' + ens.nota.p.map((x) => '<p>' + x + '</p>').join('') + '</div>';
@@ -592,11 +605,12 @@
       h += '<div class="dia-ens' + (p ? ' on' : '') + '"><label class="chk-dia"><input type="checkbox" id="ens-pd-' + d.id + '" data-ens-dia="' + d.id + '" data-campo="vem"' + (p ? ' checked' : '') + '> ' + d.nome.replace('-feira', '') + '</label>' +
         (p ? '<div class="hs"><select id="ens-pe-' + d.id + '" data-ens-dia="' + d.id + '" data-campo="entrada" aria-label="Chega às">' + R.HORAS.map((x) => opt(x, 'chega ' + x + 'h', p.entrada === x)).join('') + '</select>' +
           '<select id="ens-ps-' + d.id + '" data-ens-dia="' + d.id + '" data-campo="saida" aria-label="Sai às">' + [15, 16, 17, 18].map((x) => opt(x, 'sai ' + x + 'h', p.saida === x, x <= p.entrada)).join('') + '</select></div>' +
-          (refCurso ? chipsReforco(s, d.id, p, refCurso) : '') : '<div class="hs mudo">não vem</div>') + '</div>';
+          refCursos.map((id) => chipsReforco(s, d.id, p, id)).join('') : '<div class="hs mudo">não vem</div>') + '</div>';
     });
-    if (refCurso) {
-      const lr = prog.linhas.find((l) => l.cursos.includes(refCurso));
-      h += '<p class="nota"><strong>Reforço:</strong> clique nas horas de cada dia para marcar o reforço' + (lr ? ' · <span class="' + (lr.falta ? 'meta-falta' : 'meta-ok') + '">' + lr.tem + '/' + lr.horas + 'h marcadas</span>' : '') + '. As demais horas ficam livres até você marcar o reforço.</p>';
+    if (refCursos.length) {
+      h += '<p class="nota"><strong>Reforço:</strong> clique nas horas de cada dia para marcar (podem ser horas separadas, ex.: 14h e 17h). ' +
+        refCursos.map((id) => { const lr = prog.linhas.find((l) => l.cursos.includes(id)); return lr ? esc(R.cursoPorId(s, id).curto) + ': <span class="' + (lr.falta ? 'meta-falta' : 'meta-ok') + '">' + lr.tem + '/' + lr.horas + 'h</span>' : ''; }).filter(Boolean).join(' · ') +
+        '. As demais horas ficam livres até você marcar o reforço. No 6º ao 9º só aparecem os horários fixos de cada matéria.</p>';
     }
     h += '</div>' + (plano.turnos && nDias !== plano.turnos ? '<p class="meta-falta">O pacote prevê ' + plano.turnos + ' tardes; ' + (nDias === 1 ? 'está marcada 1' : 'estão marcadas ' + nDias) + '.</p>' : '') + '</div>';
 
@@ -650,8 +664,12 @@
   }
 
   function chipsReforco(s, dia, p, cursoId) {
-    let h = '<div class="ref-chips" role="group" aria-label="Reforço na ' + esc(R.diaPorId(dia).nome) + '"><span>Reforço</span>';
-    for (let hh = p.entrada; hh < p.saida; hh++) {
+    const curso0 = R.cursoPorId(s, cursoId);
+    const horas = [];
+    for (let hh = p.entrada; hh < p.saida; hh++) if (R.ofertado(curso0, R.slotId(dia, hh))) horas.push(hh);
+    if (!horas.length) return '';
+    let h = '<div class="ref-chips" role="group" aria-label="' + esc(curso0.curto) + ' na ' + esc(R.diaPorId(dia).nome) + '"><span>' + esc(curso0.curto) + '</span>';
+    for (const hh of horas) {
       const slot = R.slotId(dia, hh);
       const atual = ens.alocs.filter((x) => x.slot === slot);
       const on = atual.some((x) => x.curso === cursoId);
@@ -849,7 +867,7 @@
     },
     'ens-montar': () => montarEns(false),
     'ens-limpar': () => { ens.alocs = []; ens.novas = []; ens.pendentes = null; ens.aviso = 'Horário limpo. Nada foi salvo ainda.'; desenharEns(); },
-    'ens-add-ct': () => { ens.aluno.contratos.push({ item: R.faixaDaSerie(ens.aluno.serie) === '69' ? 'reforco-69' : 'reforco-15', horas: 2 }); desenharEns(); },
+    'ens-add-ct': () => { ens.aluno.contratos.push({ item: R.faixaDaSerie(ens.aluno.serie) === '69' ? 'reforco-69-port' : 'reforco-15', horas: 2 }); desenharEns(); },
     'ens-ref': (el) => {
       const slot = el.dataset.slot; const c = el.dataset.curso;
       const on = ens.alocs.some((x) => x.slot === slot && x.curso === c);
@@ -898,14 +916,14 @@
     },
     'demo2': () => {
       abrirEnsalamento(null, {
-        aluno: novoDemo({ nome: 'Tiago Rocha', serie: '6º ano', plano: 'avulso', contratos: [{ item: 'aprof-port', horas: 2 }, { item: 'reforco-69', horas: 2 }],
-          presenca: Object.assign(presencaVazia(), { seg: { entrada: 14, saida: 18 } }) }),
-        alocs: [{ slot: 'seg-14', curso: 'aprof-port' }, { slot: 'seg-15', curso: 'aprof-port' }, { slot: 'seg-14', curso: 'reforco-69' }, { slot: 'seg-15', curso: 'reforco-69' }],
+        aluno: novoDemo({ nome: 'Tiago Rocha', serie: '6º ano', plano: 'avulso', contratos: [{ item: 'aprof-port', horas: 2 }, { item: 'reforco-69-port', horas: 2 }],
+          presenca: Object.assign(presencaVazia(), { seg: { entrada: 14, saida: 17 } }) }),
+        alocs: [{ slot: 'seg-14', curso: 'aprof-port' }, { slot: 'seg-15', curso: 'aprof-port' }, { slot: 'seg-14', curso: 'reforco-69-port' }, { slot: 'seg-15', curso: 'reforco-69-port' }],
         sel: 'seg-14',
         nota: { titulo: 'Situação 2 · Choque de horário', p: [
-          'Tiago (fictício), 6º ano, comprou Aprofundamento em Português e Reforço 6º ao 9º, e vem na segunda das 14h às 18h. Os dois cursos foram marcados juntos às 14h e às 15h.',
+          'Tiago (fictício), 6º ano, comprou Aprofundamento em Português e Reforço de Português (6º ao 9º), e vem na segunda das 14h às 17h. Os dois cursos foram marcados juntos às 14h e às 15h.',
           'O sistema acusa o choque em vermelho e não deixa salvar. Nas opções de Seg 14h, cada curso só pode ser escolhido sozinho: escolher um tira o outro.',
-          'Saída: escolha Aprofundamento em Português em Seg 14h e 15h e, no passo 3, marque o reforço às 16h e 17h da segunda.'] },
+          'Saída: escolha Aprofundamento em Português em Seg 14h e 15h. O Reforço de Português também tem turma na terça, das 15h às 17h: marque a terça no passo 3 (chega 15h) e clique nas horas do reforço.'] },
       });
     },
     'demo3': () => {
@@ -915,8 +933,8 @@
         sel: 'ter-16',
         nota: { titulo: 'Situação 3 · Sala lotada', p: [
           'Beatriz (fictícia), 3º ano, quer Reforço na terça, das 15h às 17h.',
-          'Às 16h as mesas redondas do Reforço (1º ao 5º) já estão com 5 de 5 alunos: a opção aparece bloqueada como lotada. Às 15h ainda há lugar.',
-          'As cadeiras do 6º ao 9º têm lugares próprios e não entram nessa conta. A capacidade de cada sala pode ser ajustada em “Cursos e horários”.'] },
+          'Às 16h a sala do Reforço 1º ao 5º já está com 5 de 5 alunos: a opção aparece bloqueada como lotada. Às 15h ainda há lugar.',
+          'O Reforço 6º ao 9º é outra sala, com lugares próprios, e não entra nessa conta. A capacidade de cada sala pode ser ajustada em “Cursos e horários”.'] },
       });
     },
   };

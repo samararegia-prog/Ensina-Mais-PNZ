@@ -36,13 +36,13 @@ teste('choque: aluno não pode estar em duas atividades no mesmo horário', () =
   assert.ok(v.erros.some((e) => e.tipo === 'choque'));
 });
 
-teste('sala lotada: Mesas do Reforço (1º ao 5º) com 5/5 na terça às 16h', () => {
-  assert.strictEqual(R.ocupantes(demo, 'ter-16', 'reforco', 'mesas').length, 5);
+teste('sala lotada: Reforço 1º ao 5º com 5/5 na terça às 16h', () => {
+  assert.strictEqual(R.ocupantes(demo, 'ter-16', 'reforco15').length, 5);
   const novo = { id: 'x', nome: 'Teste', serie: '3º ano', presenca: { ter: { entrada: 14, saida: 17 } }, contratos: [] };
   assert.match(R.podeAlocar(demo, novo, 'reforco-15', 'ter-16'), /lotada \(5\/5\)/);
-  // as cadeiras do 6º ao 9º têm limite próprio
+  // o Reforço 6º ao 9º é outra sala, com lugares próprios
   const novo69 = Object.assign({}, novo, { serie: '7º ano', presenca: { ter: { entrada: 15, saida: 17 } } });
-  assert.strictEqual(R.podeAlocar(demo, novo69, 'reforco-69', 'ter-16'), null);
+  assert.strictEqual(R.podeAlocar(demo, novo69, 'reforco-69-port', 'ter-16'), null);
 });
 
 teste('curso só no horário ofertado da Grade 2027 e na série certa', () => {
@@ -52,7 +52,7 @@ teste('curso só no horário ofertado da Grade 2027 e na série certa', () => {
   assert.match(R.podeAlocar(demo, a, 'leitura', 'sex-14'), /não é ofertado/);
   const s2 = R.clonar(demo); s2.cursos.find((c) => c.id === 'prog').status = 'a-definir';
   assert.match(R.podeAlocar(s2, a, 'prog', 'sex-14'), /a definir/);
-  assert.match(R.podeAlocar(demo, a, 'reforco-69', 'seg-14'), /série/);
+  assert.match(R.podeAlocar(demo, a, 'reforco-69-port', 'seg-14'), /série/);
   assert.match(R.podeAlocar(demo, a, 'aprof-port', 'ter-14'), /fora dos dias/);
 });
 
@@ -139,6 +139,17 @@ teste('reforço fica livre para a equipe marcar: a montagem não encaixa reforç
   assert.strictEqual(al.filter((x) => x.curso === 'reforco-15').length, 2);
   assert.deepStrictEqual(R.pendenciasAluno(r.estado, R.mapaAlunos(r.estado)['903']).semAtividade, []);
   assert.ok(R.validar(r.estado).ok);
+});
+
+teste('reforço 1º ao 5º aceita horas separadas; 6º ao 9º só nos dias fixos de cada matéria', () => {
+  const a15 = { id: 'r1', nome: 'T', serie: '3º ano', presenca: { seg: { entrada: 14, saida: 18 } }, contratos: [] };
+  const s = R.clonar(demo); s.alunos.push(a15);
+  assert.strictEqual(R.podeAlocar(s, a15, 'reforco-15', 'seg-14') === null || /lotada/.test(R.podeAlocar(s, a15, 'reforco-15', 'seg-14')), true);
+  assert.strictEqual(R.podeAlocar(s, a15, 'reforco-15', 'seg-17'), null);
+  const a69 = { id: 'r2', nome: 'T', serie: '7º ano', presenca: { seg: { entrada: 14, saida: 18 }, qui: { entrada: 14, saida: 18 } }, contratos: [] };
+  assert.match(R.podeAlocar(s, a69, 'reforco-69-port', 'seg-17'), /não é ofertado/);
+  assert.strictEqual(R.podeAlocar(s, a69, 'reforco-69-cien', 'qui-14'), null);
+  assert.strictEqual(R.cursoPorId(s, 'reforco-15').sala === R.cursoPorId(s, 'reforco-69-port').sala, false);
 });
 
 teste('pacotes 2027: horas por semana batem com as tabelas', () => {

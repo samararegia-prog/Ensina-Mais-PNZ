@@ -23,7 +23,7 @@ Os dados ficam salvos só no navegador em uso. Use **Exportar backup** para guar
 - Clique em um **horário** para abrir o ensalamento do aluno já naquele horário.
 - Rodapé: quantos alunos estão no Center em cada hora e a ocupação da Brinquedoteca.
 
-**Salas**: para o dia escolhido, cada sala em colunas (o Reforço separado em mesas redondas 1º–5º e cadeiras 6º–9º), com a turma, o contador (ex.: `5/5`) e os nomes.
+**Salas**: para o dia escolhido, cada sala em colunas (Reforço 1º ao 5º e Reforço 6º ao 9º em salas separadas), com a turma, o contador (ex.: `5/5`) e os nomes.
 
 **Semana**: visão geral das turmas e da lotação em todos os dias.
 
@@ -40,10 +40,10 @@ Os dados ficam salvos só no navegador em uso. Use **Exportar backup** para guar
    - ofertadas naquele horário na Grade 2027;
    - da série do aluno;
    - sem choque com outra atividade do aluno;
-   - com lugar na sala (ou nas mesas/cadeiras do Reforço);
+   - com lugar na sala;
    - em sala que não esteja ocupada por outra turma.
 
-   Opções bloqueadas mostram o motivo (ex.: "Mesas 1º–5º lotada (5/5)").
+   Opções bloqueadas mostram o motivo (ex.: "Reforço 1º ao 5º lotada (5/5)").
 
 **Montar horário automaticamente** segue a prioridade do Center: primeiro o **aprofundamento** e os demais cursos com turma fixa. O **reforço não é automático**: enquanto não for marcado, as horas livres ficam livres para ele. Depois de marcar o reforço, a montagem encaixa as **oficinas** contratadas. Se sobrar hora livre, coloca um intervalo por dia na Brinquedoteca e completa o resto com **oficina de encaixe** (Leitura ou Socioemocional), para o aluno não ficar com hora vaga. O que não couber fica listado como pendência. Nada é gravado até você clicar em **Cadastrar aluno / Salvar ensalamento** e depois em **Salvar** na barra.
 
@@ -55,7 +55,7 @@ No planner, a faixa amarela tem três botões:
 
 1. **Ensalar aluno novo**: Laura, 2º ano, Pacote Anual 1º ao 3º (2 tardes), segunda e quarta. O horário é montado automaticamente (aprofundamento e reforço primeiro, oficina nas horas que sobram). Trocar o aprofundamento para Matemática leva o curso para quarta.
 2. **Choque de horário**: Tiago, 6º ano, com Aprofundamento em Português e Reforço de Português no mesmo horário de segunda. O sistema acusa o choque e não deixa salvar; a saída é usar a turma de terça do Reforço.
-3. **Sala lotada**: Beatriz, 3º ano, Reforço na terça às 16h. As mesas redondas já estão com 5/5 e a opção aparece bloqueada.
+3. **Sala lotada**: Beatriz, 3º ano, Reforço na terça às 16h. A sala do Reforço 1º ao 5º já está com 5/5 e a opção aparece bloqueada.
 
 *Restaurar demonstração* recarrega os dados de exemplo no rascunho.
 
@@ -66,10 +66,11 @@ No planner, a faixa amarela tem três botões:
 - Programação: sexta, 14h–18h, na sala de Apoio Escolar.
 - O Apoio Escolar pode ter turmas de cursos diferentes no mesmo horário, dividindo os 10 lugares. As outras salas têm uma turma por horário.
 - Robótica: ter e sex, 14h–18h.
-- Reforço: dois cursos, **1º ao 5º** (mesas redondas) e **6º ao 9º** (cadeiras), de segunda a quinta, 14h–18h. Os dias e horários de cada aluno são marcados pela equipe.
+- **Reforço 1º ao 5º** (sala própria, mesas redondas): horário livre de segunda a quinta, 14h–18h. A equipe marca as horas de cada aluno, que podem ser separadas (ex.: 14h–15h e 17h–18h).
+- **Reforço 6º ao 9º** (outra sala, cadeiras): Português seg 14–16 ou ter 15–17; Matemática qua 14–16 ou qui 15–17; Ciências qui 14–17. A equipe marca as horas do aluno dentro desses horários. As matérias podem acontecer juntas na sala, dividindo os lugares.
 - Oficinas (Passaporte da Leitura e Socioemocional): horário aberto de segunda a quinta, 14h–18h, usadas como encaixe nas horas livres do aluno.
 - Pacotes: o aprofundamento pode ser de Português ou de Matemática.
-- Lugares: 10 por sala; Reforço com 5 nas mesas e 5 nas cadeiras. Tudo ajustável em "Cursos e horários".
+- Lugares: 10 por sala; 5 no Reforço 1º ao 5º e 5 no Reforço 6º ao 9º. Tudo ajustável em "Cursos e horários".
 
 ## Testes das regras
 

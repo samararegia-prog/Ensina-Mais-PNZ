@@ -57,12 +57,10 @@
     { id: 'apoio', nome: 'Apoio Escolar', curto: 'Apoio', capacidade: 10, variasAtividades: true,
       descricao: 'Aprofundamento (Português e Matemática) e Programação · aceita turmas juntas' },
     { id: 'alfab', nome: 'Alfabetização', curto: 'Alfabetização', capacidade: 10, variasAtividades: false, descricao: 'Turmas de Alfabetização' },
-    { id: 'reforco', nome: 'Reforço Escolar', curto: 'Reforço', variasAtividades: true,
-      descricao: '1º ao 5º nas mesas redondas · 6º ao 9º nas cadeiras',
-      zonas: [
-        { id: 'mesas', nome: 'Mesas redondas · 1º ao 5º', curto: 'Mesas 1º–5º', capacidade: 5 },
-        { id: 'cadeiras', nome: 'Cadeiras · 6º ao 9º', curto: 'Cadeiras 6º–9º', capacidade: 5 },
-      ] },
+    { id: 'reforco15', nome: 'Reforço 1º ao 5º', curto: 'Reforço 1º–5º', capacidade: 5, variasAtividades: false,
+      descricao: 'Mesas redondas · horários livres, marcados pela equipe' },
+    { id: 'reforco69', nome: 'Reforço 6º ao 9º', curto: 'Reforço 6º–9º', capacidade: 5, variasAtividades: true,
+      descricao: 'Cadeiras · Português, Matemática e Ciências em dias fixos' },
     { id: 'oficinas', nome: 'Oficinas', curto: 'Oficinas', capacidade: 10, variasAtividades: false,
       descricao: 'Passaporte da Leitura e Oficina Socioemocional' },
     { id: 'robotica', nome: 'Robótica', curto: 'Robótica', capacidade: 10, variasAtividades: false, descricao: 'Robótica' },
@@ -84,12 +82,17 @@
       series: [1, 9], carga: 2, bloco: 2, status: 'definido', janelas: J(['sex'], 14, 18), obs: 'Sexta, 14h às 18h' },
     { id: 'robotica', nome: 'Robótica', curto: 'Robótica', sala: 'robotica', cat: 'tec',
       series: [0, 9], carga: 2, bloco: 2, status: 'definido', janelas: J(['ter', 'sex'], 14, 18), obs: 'Terça e sexta, 14h às 18h' },
-    { id: 'reforco-15', nome: 'Reforço Escolar 1º ao 5º ano', curto: 'Reforço 1º–5º', sala: 'reforco', zona: 'mesas', cat: 'reforco',
+    { id: 'reforco-15', nome: 'Reforço Escolar 1º ao 5º ano', curto: 'Reforço 1º–5º', sala: 'reforco15', cat: 'reforco',
       series: [0, 5], carga: 2, bloco: 1, status: 'definido', janelas: J(['seg', 'ter', 'qua', 'qui'], 14, 18),
-      obs: 'Mesas redondas · segunda a quinta, 14h às 18h · dias e horários marcados pela equipe' },
-    { id: 'reforco-69', nome: 'Reforço Escolar 6º ao 9º ano', curto: 'Reforço 6º–9º', sala: 'reforco', zona: 'cadeiras', cat: 'reforco',
-      series: [6, 9], carga: 2, bloco: 1, status: 'definido', janelas: J(['seg', 'ter', 'qua', 'qui'], 14, 18),
-      obs: 'Cadeiras · segunda a quinta, 14h às 18h · dias e horários marcados pela equipe' },
+      obs: 'Segunda a quinta, 14h às 18h · horas marcadas pela equipe (podem ser separadas)' },
+    { id: 'reforco-69-port', nome: 'Reforço 6º ao 9º · Português', curto: 'Reforço Port. 6º–9º', sala: 'reforco69', cat: 'reforco',
+      series: [6, 9], carga: 2, bloco: 1, status: 'definido', janelas: [{ dia: 'seg', inicio: 14, fim: 16 }, { dia: 'ter', inicio: 15, fim: 17 }],
+      obs: 'Seg. 14h às 16h ou Ter. 15h às 17h' },
+    { id: 'reforco-69-mat', nome: 'Reforço 6º ao 9º · Matemática', curto: 'Reforço Mat. 6º–9º', sala: 'reforco69', cat: 'reforco',
+      series: [6, 9], carga: 2, bloco: 1, status: 'definido', janelas: [{ dia: 'qua', inicio: 14, fim: 16 }, { dia: 'qui', inicio: 15, fim: 17 }],
+      obs: 'Qua. 14h às 16h ou Qui. 15h às 17h' },
+    { id: 'reforco-69-cien', nome: 'Reforço 6º ao 9º · Ciências', curto: 'Reforço Ciências 6º–9º', sala: 'reforco69', cat: 'reforco',
+      series: [6, 9], carga: 2, bloco: 1, status: 'definido', janelas: [{ dia: 'qui', inicio: 14, fim: 17 }], obs: 'Quinta, 14h às 17h' },
     { id: 'leitura', nome: 'Passaporte da Leitura', curto: 'Leitura', sala: 'oficinas', cat: 'oficina',
       series: [0, 9], carga: 2, bloco: 1, status: 'definido', janelas: J(['seg', 'ter', 'qua', 'qui'], 14, 18), obs: 'Horário aberto de segunda a quinta, 14h às 18h · encaixe nas horas livres' },
     { id: 'socio', nome: 'Oficina Socioemocional', curto: 'Socioemocional', sala: 'oficinas', cat: 'oficina',
@@ -108,14 +111,16 @@
     { id: 'prog', cursos: ['prog'] },
     { id: 'robotica', cursos: ['robotica'] },
     { id: 'reforco-15', cursos: ['reforco-15'] },
-    { id: 'reforco-69', cursos: ['reforco-69'] },
+    { id: 'reforco-69-port', cursos: ['reforco-69-port'] },
+    { id: 'reforco-69-mat', cursos: ['reforco-69-mat'] },
+    { id: 'reforco-69-cien', cursos: ['reforco-69-cien'] },
     { id: 'oficinas', nome: 'Oficinas (Leitura ou Socioemocional)', cursos: ['leitura', 'socio'] },
     { id: 'leitura', cursos: ['leitura'] },
     { id: 'socio', cursos: ['socio'] },
   ];
   const ITEM = Object.fromEntries(ITENS.map((i) => [i.id, i]));
   // Ordem em que a montagem automática encaixa: primeiro os cursos com turma fixa.
-  const PRIORIDADE = ['alfab', 'aprof-port', 'aprof-mat', 'prog', 'robotica', 'reforco-69', 'reforco-15', 'leitura', 'socio', 'oficinas'];
+  const PRIORIDADE = ['alfab', 'aprof-port', 'aprof-mat', 'prog', 'robotica', 'reforco-69-port', 'reforco-69-mat', 'reforco-69-cien', 'reforco-15', 'leitura', 'socio', 'oficinas'];
 
   /* ---------- pacotes 2027 (anuais e semestrais) ---------- */
   // APROF = Aprofundamento em Português OU em Matemática, escolhido na matrícula de cada aluno.
@@ -469,7 +474,7 @@
   }
 
   function estadoInicial() {
-    return { versao: 2, rev: 6, salas: clonar(SALAS_PADRAO), cursos: clonar(CURSOS_PADRAO), alunos: [], alocacoes: [], proximoId: 1 };
+    return { versao: 2, rev: 7, salas: clonar(SALAS_PADRAO), cursos: clonar(CURSOS_PADRAO), alunos: [], alocacoes: [], proximoId: 1 };
   }
 
   Object.assign(exportar, {
