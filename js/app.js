@@ -25,15 +25,20 @@
   function gravar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sem armazenamento */ } }
 
   const estadoValido = (o) => o && o.versao === 2 && Array.isArray(o.alunos) && Array.isArray(o.cursos) && Array.isArray(o.salas) && Array.isArray(o.alocacoes);
-  const REV = 2; // rev 2: oficinas com horário aberto seg–qui, 14h–18h
+  const REV = 5; // rev 2: oficinas seg–qui 14h–18h · rev 3: Programação sexta 14h–18h · rev 4: Apoio com mais de uma turma · rev 5: sala de Alfabetização
   function normalizar(o) {
     if ((o.rev || 1) < REV) {
       if (o.alunos.every((a) => a.demo)) return Object.assign(D.criarDemo(), { rev: REV });
-      ['leitura', 'socio'].forEach((id) => {
+      ['leitura', 'socio', 'prog'].forEach((id) => {
         const c = o.cursos.find((x) => x.id === id);
         const novo = R.CURSOS_PADRAO.find((x) => x.id === id);
         if (c && c.status !== 'definido' && !(c.janelas || []).length) Object.assign(c, R.clonar(novo));
       });
+      const apoio = o.salas.find((x) => x.id === 'apoio');
+      if (apoio) { apoio.variasAtividades = true; apoio.descricao = R.SALAS_PADRAO.find((x) => x.id === 'apoio').descricao; }
+      if (!o.salas.some((x) => x.id === 'alfab')) o.salas.splice(o.salas.findIndex((x) => x.id === 'apoio') + 1, 0, R.clonar(R.SALAS_PADRAO.find((x) => x.id === 'alfab')));
+      const alf = o.cursos.find((x) => x.id === 'alfab');
+      if (alf) alf.sala = 'alfab';
       o.rev = REV;
     }
     o.proximoId = o.proximoId || (Math.max(0, ...o.alunos.map((a) => Number(a.id) || 0)) + 1);

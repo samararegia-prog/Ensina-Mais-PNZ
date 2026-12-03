@@ -62,11 +62,12 @@ No planner, a faixa amarela tem três botões:
 ## Base usada (Grade 2027 e pacotes)
 
 - Aprofundamento em Português: seg e ter, 14h–18h. Aprofundamento em Matemática: qua e qui. Ambos na sala de Apoio Escolar.
-- Alfabetização: sexta, 14h–18h (sala de Apoio Escolar).
+- Alfabetização: sexta, 14h–18h, em sala própria (sala de Alfabetização).
+- Programação: sexta, 14h–18h, na sala de Apoio Escolar.
+- O Apoio Escolar pode ter turmas de cursos diferentes no mesmo horário, dividindo os 10 lugares. As outras salas têm uma turma por horário.
 - Robótica: ter e sex, 14h–18h.
 - Reforço 1º–5º: seg a qui, nas mesas redondas. Reforço 6º–9º: Português seg 14–16 ou ter 15–17; Matemática qua 14–16 ou qui 15–17; Ciências qui 14–17, nas cadeiras.
 - Oficinas (Passaporte da Leitura e Socioemocional): horário aberto de segunda a quinta, 14h–18h, usadas como encaixe nas horas livres do aluno.
-- **A definir** (aparece como pendência): Programação.
 - Pacotes: o aprofundamento pode ser de Português ou de Matemática.
 - Lugares: 10 por sala; Reforço com 5 nas mesas e 5 nas cadeiras. Tudo ajustável em "Cursos e horários".
 

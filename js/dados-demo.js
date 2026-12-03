@@ -29,7 +29,7 @@
     ['Matheus Prado', '7º ano', 'avulso', '', 'ter:15-17', 'reforco-69-port:2', 'atual'],
     ['Natália Duarte', '9º ano', 'avulso', '', 'qui:15-17 sex:14-16', 'reforco-69-mat:2 robotica:2', 'atual'],
     ['Otávio Brandão', '6º ano', 'avulso', '', 'qua:14-16 qui:14-16', 'aprof-mat:2 reforco-69-cien:2', 'novo'],
-    ['Sofia Tavares', '7º ano', 'avulso', '', 'sex:14-16', 'robotica:2 prog:2', 'novo'],
+    ['Sofia Tavares', '7º ano', 'avulso', '', 'sex:14-18', 'robotica:2 prog:2', 'novo'],
   ];
 
   function presenca(txt) {

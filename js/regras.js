@@ -54,8 +54,9 @@
   /* ---------- salas ---------- */
 
   const SALAS_PADRAO = [
-    { id: 'apoio', nome: 'Apoio Escolar', curto: 'Apoio', capacidade: 10, variasAtividades: false,
-      descricao: 'Aprofundamento em Português e Matemática, Alfabetização e Programação' },
+    { id: 'apoio', nome: 'Apoio Escolar', curto: 'Apoio', capacidade: 10, variasAtividades: true,
+      descricao: 'Aprofundamento (Português e Matemática) e Programação · aceita turmas juntas' },
+    { id: 'alfab', nome: 'Alfabetização', curto: 'Alfabetização', capacidade: 10, variasAtividades: false, descricao: 'Turmas de Alfabetização' },
     { id: 'reforco', nome: 'Reforço Escolar', curto: 'Reforço', variasAtividades: true,
       descricao: '1º ao 5º nas mesas redondas · 6º ao 9º nas cadeiras',
       zonas: [
@@ -77,10 +78,10 @@
       series: [1, 9], carga: 2, bloco: 2, status: 'definido', janelas: J(['seg', 'ter'], 14, 18), obs: 'Curso Turma da Mônica · segunda e terça, 14h às 18h' },
     { id: 'aprof-mat', nome: 'Aprofundamento em Matemática', curto: 'Aprof. Matemática', sala: 'apoio', cat: 'aprof',
       series: [1, 9], carga: 2, bloco: 2, status: 'definido', janelas: J(['qua', 'qui'], 14, 18), obs: 'Curso Turma da Mônica · quarta e quinta, 14h às 18h' },
-    { id: 'alfab', nome: 'Alfabetização', curto: 'Alfabetização', sala: 'apoio', cat: 'alfab',
+    { id: 'alfab', nome: 'Alfabetização', curto: 'Alfabetização', sala: 'alfab', cat: 'alfab',
       series: [0, 2], carga: 2, bloco: 2, status: 'definido', janelas: J(['sex'], 14, 18), obs: 'Sexta · turmas de 14h às 16h ou 16h às 18h' },
     { id: 'prog', nome: 'Programação', curto: 'Programação', sala: 'apoio', cat: 'tec',
-      series: [1, 9], carga: 2, bloco: 2, status: 'a-definir', janelas: [], obs: 'Sexta · horário a definir' },
+      series: [1, 9], carga: 2, bloco: 2, status: 'definido', janelas: J(['sex'], 14, 18), obs: 'Sexta, 14h às 18h' },
     { id: 'robotica', nome: 'Robótica', curto: 'Robótica', sala: 'robotica', cat: 'tec',
       series: [0, 9], carga: 2, bloco: 2, status: 'definido', janelas: J(['ter', 'sex'], 14, 18), obs: 'Terça e sexta, 14h às 18h' },
     { id: 'reforco-15', nome: 'Reforço Escolar 1º ao 5º ano', curto: 'Reforço 1º–5º', sala: 'reforco', zona: 'mesas', cat: 'reforco',
@@ -466,7 +467,7 @@
   }
 
   function estadoInicial() {
-    return { versao: 2, rev: 2, salas: clonar(SALAS_PADRAO), cursos: clonar(CURSOS_PADRAO), alunos: [], alocacoes: [], proximoId: 1 };
+    return { versao: 2, rev: 5, salas: clonar(SALAS_PADRAO), cursos: clonar(CURSOS_PADRAO), alunos: [], alocacoes: [], proximoId: 1 };
   }
 
   Object.assign(exportar, {

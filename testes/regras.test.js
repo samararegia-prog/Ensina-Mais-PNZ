@@ -49,18 +49,39 @@ teste('curso só no horário ofertado da Grade 2027 e na série certa', () => {
   const a = { id: 'y', nome: 'Teste', serie: '2º ano', presenca: { seg: { entrada: 14, saida: 18 }, sex: { entrada: 14, saida: 18 } }, contratos: [] };
   assert.match(R.podeAlocar(demo, a, 'aprof-mat', 'seg-14'), /não é ofertado/);
   assert.match(R.podeAlocar(demo, a, 'robotica', 'seg-14'), /não é ofertado/);
-  assert.match(R.podeAlocar(demo, a, 'prog', 'sex-14'), /a definir/);
+  assert.match(R.podeAlocar(demo, a, 'leitura', 'sex-14'), /não é ofertado/);
+  const s2 = R.clonar(demo); s2.cursos.find((c) => c.id === 'prog').status = 'a-definir';
+  assert.match(R.podeAlocar(s2, a, 'prog', 'sex-14'), /a definir/);
   assert.match(R.podeAlocar(demo, a, 'reforco-69-port', 'seg-14'), /série/);
   assert.match(R.podeAlocar(demo, a, 'aprof-port', 'ter-14'), /fora dos dias/);
 });
 
-teste('duas turmas na mesma sala no mesmo horário é bloqueado', () => {
+teste('Alfabetização tem sala própria; Programação fica no Apoio Escolar na sexta', () => {
+  assert.strictEqual(R.cursoPorId(demo, 'alfab').sala, 'alfab');
+  assert.ok(['sex-14', 'sex-15', 'sex-16', 'sex-17'].some((sl) => R.ocupantes(demo, sl, 'alfab').length > 0));
+  const sofia = demo.alunos.find((a) => a.nome === 'Sofia Tavares');
+  assert.strictEqual(R.progresso(demo, sofia).linhas.find((l) => l.item === 'prog').tem, 2);
+  assert.ok(R.alocacoesDoAluno(demo, sofia.id).filter((x) => x.curso === 'prog').every((x) => x.slot.startsWith('sex-')));
+});
+
+teste('Apoio Escolar aceita turmas de cursos diferentes no mesmo horário, dividindo os lugares', () => {
   const s = R.clonar(demo);
-  s.cursos.find((c) => c.id === 'aprof-mat').janelas.push({ dia: 'seg', inicio: 14, fim: 15 });
-  const a = s.alunos.find((x) => x.nome === 'Bruno Henrique Lima');
-  assert.match(R.podeAlocar(s, a, 'aprof-mat', 'seg-14') || '', /ocupada com Aprof. Português|já está em/);
-  s.alocacoes = s.alocacoes.filter((x) => !(x.alunoId === a.id && x.slot === 'seg-14'));
-  s.alocacoes.push({ alunoId: a.id, slot: 'seg-14', curso: 'aprof-mat' });
+  R.cursoPorId(s, 'prog').janelas.push({ dia: 'seg', inicio: 14, fim: 15 });
+  const novo = { id: 'z', nome: 'Teste', serie: '5º ano', presenca: { seg: { entrada: 14, saida: 16 } }, contratos: [] };
+  assert.ok(R.cursosNaSala(s, 'seg-14', 'apoio').includes('aprof-port'));
+  assert.strictEqual(R.podeAlocar(s, novo, 'prog', 'seg-14'), null);
+  R.salaPorId(s, 'apoio').capacidade = R.ocupantes(s, 'seg-14', 'apoio').length;
+  assert.match(R.podeAlocar(s, novo, 'prog', 'seg-14') || '', /lotada/);
+});
+
+teste('nas salas de uma turma só (ex.: Oficinas) duas turmas no mesmo horário é bloqueado', () => {
+  const s = R.clonar(demo);
+  const ocup = s.alocacoes.find((x) => x.curso === 'leitura' || x.curso === 'socio');
+  const outro = ocup.curso === 'leitura' ? 'socio' : 'leitura';
+  const a = s.alunos.find((x) => R.presente(x, ocup.slot) && x.id !== ocup.alunoId && R.serieOk(R.cursoPorId(s, outro), x));
+  assert.match(R.podeAlocar(s, a, outro, ocup.slot) || '', /ocupada com|já está em/);
+  s.alocacoes = s.alocacoes.filter((x) => !(x.alunoId === a.id && x.slot === ocup.slot));
+  s.alocacoes.push({ alunoId: a.id, slot: ocup.slot, curso: outro });
   assert.ok(R.validar(s).erros.some((e) => e.tipo === 'sala-dupla'));
 });
 
