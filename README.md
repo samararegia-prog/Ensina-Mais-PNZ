@@ -1,8 +1,8 @@
-# Escala de Alunos — Ensina Mais Center Petrolina
+# Ensalamento — Ensina Mais Turma da Mônica · Center Petrolina
 
-Protótipo web interno para montar e conferir a escala semanal dos alunos: todas as salas, todos os horários da tarde e os nomes dos alunos em cada sala, em uma única tela.
+Protótipo web interno para **ensalar** os alunos: cadastrar o aluno, marcar os cursos e os dias e horários em que ele fica no Center, e garantir que não haja choque de horário nem sala acima da capacidade. Inclui o intervalo (lanche e descanso na Brinquedoteca) e um **planner do dia** que mostra o que cada aluno faz em cada horário.
 
-> **Versão de teste com dados fictícios.** Todos os nomes e horários vêm de `js/dados-demo.js` e aparecem com o selo `demo`. Não cadastre nomes reais antes de definirmos onde os dados ficam guardados e como o acesso será restrito à equipe (veja “Próximos passos”).
+> **Versão de teste com dados fictícios.** Os alunos vêm de `js/dados-demo.js` e aparecem com o selo `fictício`. Não cadastre nomes reais antes de definirmos onde os dados ficam guardados e como o acesso será restrito à equipe (veja "Próximos passos").
 
 ## Como abrir
 
@@ -11,56 +11,62 @@ Não precisa instalar nada.
 - Abra o arquivo `index.html` no navegador (Chrome, Edge ou Firefox), **ou**
 - na pasta do projeto, rode `python3 -m http.server 8000` e acesse `http://localhost:8000`.
 
-Os dados ficam salvos só no navegador em que você está usando (armazenamento local). Use **Exportar backup** para guardar uma cópia em arquivo e **Importar backup** para recuperá-la.
+Os dados ficam salvos só no navegador em uso. Use **Exportar backup** para guardar uma cópia em arquivo e **Importar backup** para recuperá-la.
 
-## O que já funciona
+## Telas
 
-**Grade (tela principal)**
-- Segunda a sexta, blocos de 14h–15h, 15h–16h, 16h–17h e 17h–18h. O pacote ocupa seg a qui, 14h às 17h; o bloco das 17h e a sexta aparecem para acompanhar os avulsos.
-- Horários nas linhas, salas nas colunas (Apoio Escolar, Reforço Escolar, Oficinas, Brinquedoteca, Robótica) e uma coluna com os alunos do pacote **sem alocação**.
-- Cada célula mostra a atividade, o responsável, os nomes e o contador (ex.: `7/10`). Cores: com vaga, lotada, com pendência, erro, atividade a definir e sala fechada.
-- Clique no nome do aluno para ver a rotina de segunda a sexta, com o quanto ele já tem de cada atividade em relação às metas.
-- **Imprimir grade do dia** em uma página A4 horizontal, com nomes completos. A rotina individual pode ser impressa, baixada em planilha (CSV) ou copiada em texto.
+**Planner do dia** (tela principal)
+- Escolha o dia (segunda a sexta). Cada linha é um aluno daquele dia e cada coluna um horário (14h–15h a 17h–18h).
+- Cada célula mostra a atividade e a sala, com cor por tipo: Aprofundamento, Alfabetização, Robótica/Programação, Reforço, Oficinas e Intervalo.
+- **Sem atividade** (laranja tracejado) aparece quando o aluno está no Center e não tem onde ficar naquele horário.
+- Clique no **nome** para ver os cursos do aluno (sala, dias, horas contratadas e no horário, intervalo) e a semana dele. Dá para copiar o resumo, baixar CSV ou imprimir.
+- Clique em um **horário** para abrir o ensalamento do aluno já naquele horário.
+- Rodapé: quantos alunos estão no Center em cada hora e a ocupação da Brinquedoteca.
 
-**Edição manual** (botão *Editar grade*)
-- Selecione um ou vários nomes (ou *Selecionar todos* de uma célula) e use *Mover para cá* no destino, ou arraste.
-- *Trocar os dois de lugar* com dois alunos selecionados; *Tirar da sala*; *+ Aluno* para colocar alguém em uma sala.
-- Tudo vai para um **rascunho**. O botão **Salvar** fica bloqueado enquanto houver:
-  - aluno em duas salas no mesmo horário;
-  - sala acima da capacidade;
-  - sala fechada ou atividade não definida com alunos;
-  - curso/atividade incompatível (ex.: aluno de Apoio de Matemática no Apoio de Português; avulso fora do que contratou; Robótica não contratada);
-  - mais alunos de um grupo do que o limite do rodízio.
-- Avisos que não bloqueiam: responsável escalado em duas salas ao mesmo tempo, avulso fora da disponibilidade, aluno do pacote fora do horário do pacote.
+**Salas**: para o dia escolhido, cada sala em colunas (o Reforço separado em mesas redondas 1º–5º e cadeiras 6º–9º), com a turma, o contador (ex.: `5/5`) e os nomes.
 
-**Rodízio do grupo**
-- Divide um grupo (até 10) em dois subgrupos (A e B) em duas salas, com limite de 5 de cada grupo por sala, respeitando as vagas reais. Opção de trocar as salas no horário seguinte.
-- Quem não cabe fica **pendente**, com sugestão de outra sala com vaga no mesmo horário (botão para encaixar) ou da mesma atividade em outro horário.
-- Mostra a prévia antes de aplicar.
+**Semana**: visão geral das turmas e da lotação em todos os dias.
 
-**Sugerir encaixes**
-- Preenche só os horários livres do pacote, sem mexer em quem já está alocado.
-- Respeita curso contratado, capacidade e limites de rodízio; prioriza alunos que já frequentam o Center e as atividades em que o aluno está mais abaixo da meta.
-- Mostra a proposta, as pendências e, quando não cabe todo mundo, **em qual horário falta vaga e quais salas estão lotadas** — antes de você aplicar.
+**Alunos**: lista com plano, cursos (`no horário / contratado`), dias no Center e pendências.
 
-**Cadastros**
-- *Alunos*: nome, série ou faixa etária, pacote ou avulso, curso principal (Apoio de Português, Apoio de Matemática ou Alfabetização), atividades contratadas (avulso), Robótica, grupo/subgrupo, situação (já frequenta / novo) e disponibilidade. Cada aluno recebe um identificador interno (`#001`, `#002`…), que diferencia alunos com o mesmo nome.
-- *Salas e atividades*: para cada sala e horário, situação (aberta, fechada, a definir), atividade, capacidade, responsável e selo de demonstração.
-- *Metas*: horas semanais de curso principal (padrão 2h), Reforço, Passaporte da Leitura, Socioemocional e Brinquedoteca; limite por subgrupo; tabela com quanto cada aluno já tem.
+**Cursos e horários**: lugares por sala, horários em que cada curso é ofertado (marcar/desmarcar na grade) e situação do curso (definido ou a definir). Também mostra a tabela dos pacotes 2027.
+
+## Ensalar um aluno
+
+1. **Aluno**: nome, série, plano (pacote anual, semestral ou avulso), curso Turma da Mônica (Aprofundamento em Português ou Matemática) e situação.
+2. **Cursos contratados**: preenchidos pelo pacote, com as horas por semana; dá para ajustar.
+3. **Dias e horários no Center**: marque os dias e a hora de chegada e saída.
+4. **Horário da semana**: clique em um horário e escolha a atividade. Só ficam liberadas as opções:
+   - ofertadas naquele horário na Grade 2027;
+   - da série do aluno;
+   - sem choque com outra atividade do aluno;
+   - com lugar na sala (ou nas mesas/cadeiras do Reforço);
+   - em sala que não esteja ocupada por outra turma.
+
+   Opções bloqueadas mostram o motivo (ex.: "Mesas 1º–5º lotada (5/5)").
+
+**Montar horário automaticamente** encaixa primeiro os cursos com menos opções, em blocos de 2h quando possível, e coloca **um intervalo por dia** na Brinquedoteca, na hora livre mais próxima das 15h. O que não couber fica listado como pendência. Nada é gravado até você clicar em **Cadastrar aluno / Salvar ensalamento** e depois em **Salvar** na barra.
+
+O cadastro e o **Salvar** ficam bloqueados enquanto houver choque, sala acima da capacidade, curso fora do horário ofertado ou da série do aluno.
 
 ## Situações de teste
 
-Na grade, a faixa amarela “Situações de teste” tem três botões:
+No planner, a faixa amarela tem três botões:
 
-1. **Rodízio 5 + 5 válido** (segunda): G1-A na Brinquedoteca e G1-B no Reforço às 14h, troca às 15h e o grupo inteiro no Apoio (Português) às 16h.
-2. **Aluno em duas salas** (terça, 14h): coloca a aluna #001 no Reforço enquanto ela já está nas Oficinas. As células ficam vermelhas e o salvamento é bloqueado.
-3. **Reforço com 7 avulsos** (quarta, 14h): rodízio Brinquedoteca + Reforço para o G2. Cabem 5 na Brinquedoteca e só 3 no Reforço; 2 ficam pendentes com sugestão.
+1. **Ensalar aluno novo**: Laura, 2º ano, Pacote Anual 1º ao 3º (2 tardes), segunda e quarta. O horário é montado automaticamente; Oficinas ficam pendentes (horário a definir).
+2. **Choque de horário**: Tiago, 6º ano, com Aprofundamento em Português e Reforço de Português no mesmo horário de segunda. O sistema acusa o choque e não deixa salvar; a saída é usar a turma de terça do Reforço.
+3. **Sala lotada**: Beatriz, 3º ano, Reforço na terça às 16h. As mesas redondas já estão com 5/5 e a opção aparece bloqueada.
 
 *Restaurar demonstração* recarrega os dados de exemplo no rascunho.
 
-## Grade de exemplo
+## Base usada (Grade 2027 e pacotes)
 
-A grade semanal de exemplo está em `js/dados-demo.js` (tabela `GRADE`). Horários sem atividade definida aparecem como **Atividade a definir** e ficam pendentes até serem cadastrados. Quando a grade atual do Center estiver disponível, ela substitui essa tabela, mantendo como “a definir” o que ainda não tiver atividade.
+- Aprofundamento em Português: seg e ter, 14h–18h. Aprofundamento em Matemática: qua e qui. Ambos na sala de Apoio Escolar.
+- Alfabetização: sexta, 14h–18h (sala de Apoio Escolar).
+- Robótica: ter e sex, 14h–18h.
+- Reforço 1º–5º: seg a qui, nas mesas redondas. Reforço 6º–9º: Português seg 14–16 ou ter 15–17; Matemática qua 14–16 ou qui 15–17; Ciências qui 14–17, nas cadeiras.
+- **A definir** (aparecem como pendência): Programação, Passaporte da Leitura e Oficina Socioemocional.
+- Lugares: 10 por sala; Reforço com 5 nas mesas e 5 nas cadeiras. Tudo ajustável em "Cursos e horários".
 
 ## Testes das regras
 
@@ -68,15 +74,15 @@ A grade semanal de exemplo está em `js/dados-demo.js` (tabela `GRADE`). Horári
 node testes/regras.test.js
 ```
 
-Cobre as três situações acima, o limite do rodízio, o bloqueio de curso fora do horário cadastrado e a sugestão de encaixes.
+Cobre: demonstração sem erros, alunos com o mesmo nome, cursos da Eduarda, choque, sala lotada, horário ofertado/série/a definir, duas turmas na mesma sala, montagem automática e horas dos pacotes.
 
 ## Estrutura
 
 ```
 index.html            página
 css/escala.css        estilos (inclui impressão)
-js/regras.js          regras: capacidade, compatibilidade, validação, rodízio, sugestão
-js/dados-demo.js      dados fictícios de demonstração
+js/regras.js          regras: salas, cursos, pacotes, validação, montagem automática
+js/dados-demo.js      alunos fictícios de demonstração
 js/app.js             interface
 testes/regras.test.js testes das regras (Node, sem dependências)
 ```
@@ -85,7 +91,7 @@ testes/regras.test.js testes das regras (Node, sem dependências)
 
 Os dados são de crianças, então a LGPD pede cuidado extra. Antes de sair do protótipo, precisamos combinar:
 
-- **Onde guardar**: hoje fica só no navegador. Para a equipe compartilhar a mesma escala, será preciso um banco de dados com servidor (por exemplo, um serviço gerenciado com login).
+- **Onde guardar**: hoje fica só no navegador. Para a equipe compartilhar o mesmo ensalamento, será preciso um banco de dados com servidor (por exemplo, um serviço gerenciado com login).
 - **Quem acessa**: login individual para cada pessoa da equipe, sem link público, e registro de quem alterou o quê.
-- **Quais dados**: guardar só o necessário para a escala (nome, série, modalidade, curso, disponibilidade). Sem documentos, endereço ou dados de saúde.
+- **Quais dados**: só o necessário para o ensalamento (nome, série, plano, cursos, dias e horários). Sem documentos, endereço ou dados de saúde.
 - **Cópias e retenção**: backup automático e regra para apagar dados de alunos que saíram.

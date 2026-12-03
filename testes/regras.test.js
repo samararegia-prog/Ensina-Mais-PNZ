@@ -1,93 +1,104 @@
-// Testes das regras com os dados fictícios. Rodar: node testes/regras.test.js
+// Testes das regras de ensalamento com os dados fictícios. Rodar: node testes/regras.test.js
 const assert = require('assert');
 const R = require('../js/regras.js');
 const D = require('../js/dados-demo.js');
 
 let ok = 0;
 function teste(nome, fn) { fn(); ok++; console.log('✓ ' + nome); }
-
 const demo = D.criarDemo();
+const aluno = (id, s = demo) => R.mapaAlunos(s)[id];
 
-teste('a grade de demonstração é válida (sem erros que bloqueiam)', () => {
+teste('a demonstração não tem choques nem salas acima da capacidade', () => {
   const v = R.validar(demo);
   assert.deepStrictEqual(v.erros.map((e) => e.msg), []);
-  assert.ok(v.avisos.some((a) => a.tipo === 'responsavel'), 'deveria avisar Tia Rosa em duas salas');
 });
 
-teste('20 alunos no pacote e homônimos com IDs diferentes', () => {
-  assert.strictEqual(demo.alunos.filter((a) => a.modalidade === 'pacote').length, 20);
+teste('alunos com o mesmo nome têm identificadores diferentes', () => {
   const lucas = demo.alunos.filter((a) => a.nome === 'Lucas Oliveira');
   assert.strictEqual(lucas.length, 2);
   assert.notStrictEqual(lucas[0].id, lucas[1].id);
 });
 
-teste('cenário 1: rodízio 5 + 5 válido (Seg 14h e 15h)', () => {
-  for (const slot of ['seg-14', 'seg-15']) {
-    const m = R.mapaAlunos(demo);
-    const g1 = (sala) => R.alunosNaCelula(demo, slot, sala).filter((id) => m[id].grupo === 'G1').length;
-    assert.strictEqual(g1('brinquedoteca'), 5);
-    assert.strictEqual(g1('reforco'), 5);
-  }
-  assert.strictEqual(R.contagem(demo, 'seg-14', 'reforco'), 7);
+teste('Eduarda: Aprofundamento em Português e Robótica, 2h cada', () => {
+  const eduarda = demo.alunos.find((a) => a.nome === 'Eduarda Santos');
+  const p = R.progresso(demo, eduarda);
+  assert.deepStrictEqual(p.linhas.map((l) => [l.item, l.tem, l.horas]), [['aprof-port', 2, 2], ['robotica', 2, 2]]);
 });
 
-teste('cenário 2: aluno em duas salas bloqueia o salvamento', () => {
+teste('choque: aluno não pode estar em duas atividades no mesmo horário', () => {
+  const eduarda = demo.alunos.find((a) => a.nome === 'Eduarda Santos');
+  const ocupado = R.alocacoesDoAluno(demo, eduarda.id)[0];
+  assert.match(R.podeAlocar(demo, eduarda, 'intervalo', ocupado.slot), /já está em/);
   const s = R.clonar(demo);
-  s.alocacoes.push({ alunoId: '001', slot: 'ter-14', sala: 'reforco' });
+  s.alocacoes.push({ alunoId: eduarda.id, slot: ocupado.slot, sala: '', curso: 'intervalo' });
   const v = R.validar(s);
   assert.strictEqual(v.ok, false);
-  assert.strictEqual(v.erros.length, 1);
-  assert.strictEqual(v.erros[0].tipo, 'conflito');
+  assert.ok(v.erros.some((e) => e.tipo === 'choque'));
 });
 
-teste('cenário 3: 7 avulsos no Reforço, só cabem 3 do subgrupo', () => {
-  assert.strictEqual(R.contagem(demo, 'qua-14', 'reforco'), 7);
-  const r = R.simularRodizio(demo, { slot: 'qua-14', grupo: 'G2', modo: 'dividir', salaA: 'brinquedoteca', salaB: 'reforco', limite: 5 });
-  const em = (sala) => r.alocados.filter((a) => a.sala === sala).length;
-  assert.strictEqual(em('brinquedoteca'), 5);
-  assert.strictEqual(em('reforco'), 3);
-  assert.strictEqual(r.pendentes.length, 2);
-  assert.ok(r.pendentes.every((p) => p.sugestoes.some((x) => x.tipo === 'mesmo-horario' && x.sala === 'oficinas')));
-  assert.ok(R.validar(r.estado).ok, 'o resultado do rodízio deve ser salvável');
-  assert.strictEqual(R.pendenciasAtivas(r.estado).length, 2);
+teste('sala lotada: Mesas do Reforço (1º ao 5º) com 5/5 na terça às 16h', () => {
+  assert.strictEqual(R.ocupantes(demo, 'ter-16', 'reforco', 'mesas').length, 5);
+  const novo = { id: 'x', nome: 'Teste', serie: '3º ano', presenca: { ter: { entrada: 14, saida: 17 } }, contratos: [] };
+  assert.match(R.podeAlocar(demo, novo, 'reforco-15', 'ter-16'), /lotada \(5\/5\)/);
+  // as cadeiras do 6º ao 9º têm limite próprio
+  const novo69 = Object.assign({}, novo, { serie: '7º ano', presenca: { ter: { entrada: 15, saida: 17 } } });
+  assert.strictEqual(R.podeAlocar(demo, novo69, 'reforco-69-port', 'ter-16'), null);
 });
 
-teste('limite de rodízio: 6º aluno do grupo na mesma sala é erro', () => {
+teste('curso só no horário ofertado da Grade 2027 e na série certa', () => {
+  const a = { id: 'y', nome: 'Teste', serie: '2º ano', presenca: { seg: { entrada: 14, saida: 18 }, sex: { entrada: 14, saida: 18 } }, contratos: [] };
+  assert.match(R.podeAlocar(demo, a, 'aprof-mat', 'seg-14'), /não é ofertado/);
+  assert.match(R.podeAlocar(demo, a, 'robotica', 'seg-14'), /não é ofertado/);
+  assert.match(R.podeAlocar(demo, a, 'prog', 'sex-14'), /a definir/);
+  assert.match(R.podeAlocar(demo, a, 'reforco-69-port', 'seg-14'), /série/);
+  assert.match(R.podeAlocar(demo, a, 'aprof-port', 'ter-14'), /fora dos dias/);
+});
+
+teste('duas turmas na mesma sala no mesmo horário é bloqueado', () => {
   const s = R.clonar(demo);
-  s.alocacoes = s.alocacoes.filter((a) => !(a.alunoId === '006' && a.slot === 'seg-14'));
-  s.alocacoes.push({ alunoId: '006', slot: 'seg-14', sala: 'brinquedoteca' });
-  assert.ok(R.validar(s).erros.some((e) => e.tipo === 'rodizio'));
+  s.cursos.find((c) => c.id === 'aprof-mat').janelas.push({ dia: 'seg', inicio: 14, fim: 15 });
+  const a = s.alunos.find((x) => x.nome === 'Bruno Henrique Lima');
+  assert.match(R.podeAlocar(s, a, 'aprof-mat', 'seg-14') || '', /ocupada com Aprof. Português|já está em/);
+  s.alocacoes = s.alocacoes.filter((x) => !(x.alunoId === a.id && x.slot === 'seg-14'));
+  s.alocacoes.push({ alunoId: a.id, slot: 'seg-14', curso: 'aprof-mat' });
+  assert.ok(R.validar(s).erros.some((e) => e.tipo === 'sala-dupla'));
 });
 
-teste('curso não cadastrado no horário é bloqueado', () => {
+teste('montar horário de aluno novo preserva os outros e aponta oficinas a definir', () => {
   const s = R.clonar(demo);
-  s.alocacoes.push({ alunoId: '011', slot: 'qua-14', sala: 'apoio' }); // Apoio qua 14h é Português; 011 faz Matemática
-  assert.ok(R.validar(s).erros.some((e) => e.tipo === 'atividade'));
-  const s2 = R.clonar(demo);
-  s2.alocacoes.push({ alunoId: '011', slot: 'qua-16', sala: 'apoio' }); // atividade indefinida
-  assert.ok(R.validar(s2).erros.some((e) => e.tipo === 'indefinida'));
+  s.alunos.push({ id: '900', nome: 'Aluno Novo', serie: '2º ano', plano: 'anual-13-2', contratos: R.contratosDoPlano('anual-13-2', 'aprof-port'),
+    presenca: { seg: { entrada: 14, saida: 17 }, ter: null, qua: { entrada: 14, saida: 17 }, qui: null, sex: null }, situacao: 'novo' });
+  const r = R.montarHorario(s, '900');
+  assert.ok(R.validar(r.estado).ok);
+  const p = R.progresso(r.estado, aluno('900', r.estado));
+  const tem = Object.fromEntries(p.linhas.map((l) => [l.item, l.tem]));
+  assert.strictEqual(tem['aprof-port'], 2);
+  assert.strictEqual(tem['reforco-15'], 2);
+  assert.strictEqual(tem.oficinas, 0);
+  assert.ok(r.pendentes.some((x) => x.item === 'oficinas' && /não definido/.test(x.motivo)));
+  assert.ok(p.intervalos.length >= 1 && p.intervalos.length <= 2, 'no máximo um intervalo por dia');
+  s.alocacoes.forEach((a) => assert.ok(r.estado.alocacoes.some((b) => b.alunoId === a.alunoId && b.slot === a.slot && b.curso === a.curso)));
 });
 
-teste('sugerir encaixes preserva o que existe e preenche Qua 14h', () => {
-  const r = R.sugerirEncaixes(demo);
-  assert.strictEqual(r.propostas.length, 10);
-  assert.ok(r.propostas.every((p) => p.slot === 'qua-14'));
-  const novo = R.aplicarPropostas(demo, r.propostas);
-  assert.ok(R.validar(novo).ok);
-  demo.alocacoes.forEach((a) => assert.ok(novo.alocacoes.some((b) => b.alunoId === a.alunoId && b.slot === a.slot && b.sala === a.sala)));
-  assert.strictEqual(R.semAlocacao(novo, 'qua-14').length, 0);
-  // G2-B precisa de Reforço; deve ganhar as 3 vagas
-  const m = R.mapaAlunos(novo);
-  assert.ok(R.alunosNaCelula(novo, 'qua-14', 'reforco').filter((id) => m[id].grupo === 'G2').every((id) => m[id].subgrupo === 'B'));
-});
-
-teste('quando não cabe todo mundo, mostra sala e horário onde falta vaga', () => {
+teste('quando a oficina ganha horário, a montagem encaixa', () => {
   const s = R.clonar(demo);
-  s.ofertas['qua-14'].brinquedoteca.status = 'fechada';
-  s.ofertas['qua-14'].oficinas.capacidade = 6;
-  const r = R.sugerirEncaixes(s);
-  assert.ok(r.faltas.length === 1 && r.faltas[0].slot === 'qua-14');
-  assert.ok(r.faltas[0].quantidade > 0 && r.faltas[0].lotadas.length > 0);
+  const socio = s.cursos.find((c) => c.id === 'socio');
+  socio.status = 'definido';
+  socio.janelas = [{ dia: 'qua', inicio: 14, fim: 18 }];
+  const ana = s.alunos.find((a) => a.nome === 'Ana Clara Souza');
+  const r = R.montarHorario(s, ana.id);
+  const p = R.progresso(r.estado, aluno(ana.id, r.estado));
+  assert.ok(p.linhas.find((l) => l.item === 'oficinas').tem >= 1);
+  assert.ok(R.validar(r.estado).ok);
+});
+
+teste('pacotes 2027: horas por semana batem com as tabelas', () => {
+  const total = (id) => R.PLANO[id].itens.reduce((n, [, h]) => n + h, 0);
+  assert.strictEqual(total('anual-13-2'), 6);
+  assert.strictEqual(total('anual-13-5'), 15);
+  assert.strictEqual(total('anual-45-3'), 9);
+  assert.strictEqual(total('sem-45-3'), 9);
+  assert.strictEqual(total('anual-alfab-2'), 6);
 });
 
 console.log('\n' + ok + ' testes passaram.');
