@@ -24,11 +24,11 @@
     ['Kauã Mendes', '4º ano', 'anual-45-2', 'aprof-port', 'seg:15-18 ter:15-18', '', 'novo'],
     ['Larissa Gomes', '5º ano', 'sem-45-3', '', 'ter:14-17 qua:14-17 qui:14-17', '', 'atual'],
     ['Manuela Costa', '4º ano', 'avulso', '', 'seg:14-16 qua:14-16', 'reforco-15:4', 'atual'],
-    ['Lucas Oliveira', '6º ano', 'avulso', '', 'seg:14-16 qua:14-16', 'reforco-69-port:2 reforco-69-mat:2', 'atual'],
-    ['Lucas Oliveira', '8º ano', 'avulso', '', 'qua:14-16 qui:14-16', 'reforco-69-mat:2 reforco-69-cien:2', 'atual'],
-    ['Matheus Prado', '7º ano', 'avulso', '', 'ter:15-17', 'reforco-69-port:2', 'atual'],
-    ['Natália Duarte', '9º ano', 'avulso', '', 'qui:15-17 sex:14-16', 'reforco-69-mat:2 robotica:2', 'atual'],
-    ['Otávio Brandão', '6º ano', 'avulso', '', 'qua:14-16 qui:14-16', 'aprof-mat:2 reforco-69-cien:2', 'novo'],
+    ['Lucas Oliveira', '6º ano', 'avulso', '', 'seg:14-16 qua:14-16', 'reforco-69:4', 'atual'],
+    ['Lucas Oliveira', '8º ano', 'avulso', '', 'qua:14-16 qui:14-16', 'reforco-69:4', 'atual'],
+    ['Matheus Prado', '7º ano', 'avulso', '', 'ter:15-17', 'reforco-69:2', 'atual'],
+    ['Natália Duarte', '9º ano', 'avulso', '', 'qui:15-17 sex:14-16', 'reforco-69:2 robotica:2', 'atual'],
+    ['Otávio Brandão', '6º ano', 'avulso', '', 'qua:14-16 qui:14-16', 'aprof-mat:2 reforco-69:2', 'novo'],
     ['Sofia Tavares', '7º ano', 'avulso', '', 'sex:14-18', 'robotica:2 prog:2', 'novo'],
   ];
 
@@ -53,8 +53,8 @@
       estado.alunos.push({ id, nome, serie, plano, contratos, presenca: presenca(dias), situacao, obs: '', demo: true });
     });
     estado.proximoId = ALUNOS.length + 1;
-    // Monta o horário de todos, um por um, na ordem do cadastro.
-    estado.alunos.forEach((a) => { estado = R.montarHorario(estado, a.id, { intervalo: true }).estado; });
+    // Monta o horário de todos, um por um, na ordem do cadastro (na demonstração o reforço também é encaixado automaticamente).
+    estado.alunos.forEach((a) => { estado = R.montarHorario(estado, a.id, { intervalo: true, reforco: true }).estado; });
     return estado;
   }
 

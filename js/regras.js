@@ -86,15 +86,10 @@
       series: [0, 9], carga: 2, bloco: 2, status: 'definido', janelas: J(['ter', 'sex'], 14, 18), obs: 'Terça e sexta, 14h às 18h' },
     { id: 'reforco-15', nome: 'Reforço Escolar 1º ao 5º ano', curto: 'Reforço 1º–5º', sala: 'reforco', zona: 'mesas', cat: 'reforco',
       series: [0, 5], carga: 2, bloco: 1, status: 'definido', janelas: J(['seg', 'ter', 'qua', 'qui'], 14, 18),
-      obs: 'Segunda a quinta · 1º ao 3º: 2x por semana · 4º e 5º: 2 dias (4h) ou 4 dias (8h)' },
-    { id: 'reforco-69-port', nome: 'Reforço 6º ao 9º · Português', curto: 'Reforço Port. 6º–9º', sala: 'reforco', zona: 'cadeiras', cat: 'reforco',
-      series: [6, 9], carga: 2, bloco: 2, status: 'definido', janelas: [{ dia: 'seg', inicio: 14, fim: 16 }, { dia: 'ter', inicio: 15, fim: 17 }],
-      obs: 'Seg. 14h às 16h ou Ter. 15h às 17h' },
-    { id: 'reforco-69-mat', nome: 'Reforço 6º ao 9º · Matemática', curto: 'Reforço Mat. 6º–9º', sala: 'reforco', zona: 'cadeiras', cat: 'reforco',
-      series: [6, 9], carga: 2, bloco: 2, status: 'definido', janelas: [{ dia: 'qua', inicio: 14, fim: 16 }, { dia: 'qui', inicio: 15, fim: 17 }],
-      obs: 'Qua. 14h às 16h ou Qui. 15h às 17h' },
-    { id: 'reforco-69-cien', nome: 'Reforço 6º ao 9º · Ciências', curto: 'Reforço Ciências 6º–9º', sala: 'reforco', zona: 'cadeiras', cat: 'reforco',
-      series: [6, 9], carga: 2, bloco: 2, status: 'definido', janelas: [{ dia: 'qui', inicio: 14, fim: 17 }], obs: 'Quinta, 14h às 17h' },
+      obs: 'Mesas redondas · segunda a quinta, 14h às 18h · dias e horários marcados pela equipe' },
+    { id: 'reforco-69', nome: 'Reforço Escolar 6º ao 9º ano', curto: 'Reforço 6º–9º', sala: 'reforco', zona: 'cadeiras', cat: 'reforco',
+      series: [6, 9], carga: 2, bloco: 1, status: 'definido', janelas: J(['seg', 'ter', 'qua', 'qui'], 14, 18),
+      obs: 'Cadeiras · segunda a quinta, 14h às 18h · dias e horários marcados pela equipe' },
     { id: 'leitura', nome: 'Passaporte da Leitura', curto: 'Leitura', sala: 'oficinas', cat: 'oficina',
       series: [0, 9], carga: 2, bloco: 1, status: 'definido', janelas: J(['seg', 'ter', 'qua', 'qui'], 14, 18), obs: 'Horário aberto de segunda a quinta, 14h às 18h · encaixe nas horas livres' },
     { id: 'socio', nome: 'Oficina Socioemocional', curto: 'Socioemocional', sala: 'oficinas', cat: 'oficina',
@@ -113,16 +108,14 @@
     { id: 'prog', cursos: ['prog'] },
     { id: 'robotica', cursos: ['robotica'] },
     { id: 'reforco-15', cursos: ['reforco-15'] },
-    { id: 'reforco-69-port', cursos: ['reforco-69-port'] },
-    { id: 'reforco-69-mat', cursos: ['reforco-69-mat'] },
-    { id: 'reforco-69-cien', cursos: ['reforco-69-cien'] },
+    { id: 'reforco-69', cursos: ['reforco-69'] },
     { id: 'oficinas', nome: 'Oficinas (Leitura ou Socioemocional)', cursos: ['leitura', 'socio'] },
     { id: 'leitura', cursos: ['leitura'] },
     { id: 'socio', cursos: ['socio'] },
   ];
   const ITEM = Object.fromEntries(ITENS.map((i) => [i.id, i]));
   // Ordem em que a montagem automática encaixa: primeiro os cursos com turma fixa.
-  const PRIORIDADE = ['alfab', 'aprof-port', 'aprof-mat', 'prog', 'robotica', 'reforco-69-port', 'reforco-69-mat', 'reforco-69-cien', 'reforco-15', 'leitura', 'socio', 'oficinas'];
+  const PRIORIDADE = ['alfab', 'aprof-port', 'aprof-mat', 'prog', 'robotica', 'reforco-69', 'reforco-15', 'leitura', 'socio', 'oficinas'];
 
   /* ---------- pacotes 2027 (anuais e semestrais) ---------- */
   // APROF = Aprofundamento em Português OU em Matemática, escolhido na matrícula de cada aluno.
@@ -363,7 +356,8 @@
    * Devolve um novo estado; não altera o recebido.
    */
   function montarHorario(estado, alunoId, opcoes) {
-    const op = Object.assign({ intervalo: true, encaixeOficina: true }, opcoes);
+    // reforco: false → o reforço é marcado pela equipe; enquanto faltar, as horas livres ficam livres para ele.
+    const op = Object.assign({ intervalo: true, encaixeOficina: true, reforco: false }, opcoes);
     const s = clonar(estado);
     const aluno = mapaAlunos(s)[alunoId];
     if (!aluno) return { estado: s, novas: [], pendentes: [] };
@@ -386,9 +380,13 @@
       return (px < 0 ? 99 : px) - (py < 0 ? 99 : py);
     });
 
+    const ehReforco = (l) => l.cursos.every((id) => (cursoPorId(s, id) || {}).cat === 'reforco');
+    const reforcoAberto = !op.reforco && p.linhas.some((l) => ehReforco(l) && l.falta > 0);
     linhas.forEach((l) => {
       let falta = l.falta;
       if (falta <= 0) return;
+      if (ehReforco(l) && !op.reforco) { pendentes.push({ item: l.item, horas: falta, motivo: 'marque os dias e horários do reforço' }); return; }
+      if (reforcoAberto && ehOficina(l)) { pendentes.push({ item: l.item, horas: falta, motivo: 'entra depois que o reforço for marcado' }); return; }
       const cursos = l.cursos.map((id) => cursoPorId(s, id)).filter(Boolean);
       if (cursos.every((c) => c.status !== 'definido')) {
         pendentes.push({ item: l.item, horas: falta, motivo: 'horário de ' + l.nome + ' ainda não definido' });
@@ -427,6 +425,10 @@
       }
     });
 
+    if (reforcoAberto) {
+      slotsPresenca(aluno).filter(livre).forEach((sl) => pendentes.push({ slot: sl, motivo: 'livre para o reforço' }));
+      return { estado: s, novas, pendentes };
+    }
     // Intervalo: no máximo um por dia, na hora livre mais perto do meio da tarde (15h–16h).
     DIAS.forEach((d) => {
       const livres = slotsPresenca(aluno).filter((sl) => lerSlot(sl).dia === d.id && livre(sl));
@@ -467,7 +469,7 @@
   }
 
   function estadoInicial() {
-    return { versao: 2, rev: 5, salas: clonar(SALAS_PADRAO), cursos: clonar(CURSOS_PADRAO), alunos: [], alocacoes: [], proximoId: 1 };
+    return { versao: 2, rev: 6, salas: clonar(SALAS_PADRAO), cursos: clonar(CURSOS_PADRAO), alunos: [], alocacoes: [], proximoId: 1 };
   }
 
   Object.assign(exportar, {

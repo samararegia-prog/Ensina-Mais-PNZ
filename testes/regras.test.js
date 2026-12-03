@@ -42,7 +42,7 @@ teste('sala lotada: Mesas do Reforço (1º ao 5º) com 5/5 na terça às 16h', (
   assert.match(R.podeAlocar(demo, novo, 'reforco-15', 'ter-16'), /lotada \(5\/5\)/);
   // as cadeiras do 6º ao 9º têm limite próprio
   const novo69 = Object.assign({}, novo, { serie: '7º ano', presenca: { ter: { entrada: 15, saida: 17 } } });
-  assert.strictEqual(R.podeAlocar(demo, novo69, 'reforco-69-port', 'ter-16'), null);
+  assert.strictEqual(R.podeAlocar(demo, novo69, 'reforco-69', 'ter-16'), null);
 });
 
 teste('curso só no horário ofertado da Grade 2027 e na série certa', () => {
@@ -52,7 +52,7 @@ teste('curso só no horário ofertado da Grade 2027 e na série certa', () => {
   assert.match(R.podeAlocar(demo, a, 'leitura', 'sex-14'), /não é ofertado/);
   const s2 = R.clonar(demo); s2.cursos.find((c) => c.id === 'prog').status = 'a-definir';
   assert.match(R.podeAlocar(s2, a, 'prog', 'sex-14'), /a definir/);
-  assert.match(R.podeAlocar(demo, a, 'reforco-69-port', 'seg-14'), /série/);
+  assert.match(R.podeAlocar(demo, a, 'reforco-69', 'seg-14'), /série/);
   assert.match(R.podeAlocar(demo, a, 'aprof-port', 'ter-14'), /fora dos dias/);
 });
 
@@ -89,7 +89,7 @@ teste('montar horário de aluno novo: aprofundamento e reforço primeiro, oficin
   const s = R.clonar(demo);
   s.alunos.push({ id: '900', nome: 'Aluno Novo', serie: '2º ano', plano: 'anual-13-2', contratos: R.contratosDoPlano('anual-13-2', 'aprof-port'),
     presenca: { seg: { entrada: 14, saida: 17 }, ter: null, qua: { entrada: 14, saida: 17 }, qui: null, sex: null }, situacao: 'novo' });
-  const r = R.montarHorario(s, '900');
+  const r = R.montarHorario(s, '900', { reforco: true });
   assert.ok(R.validar(r.estado).ok);
   const a = aluno('900', r.estado);
   const p = R.progresso(r.estado, a);
@@ -113,7 +113,7 @@ teste('oficina é encaixe: horas que sobram viram oficina (segunda a quinta), se
   const s = R.clonar(demo);
   s.alunos.push({ id: '901', nome: 'Aluno Encaixe', serie: '3º ano', plano: 'anual-13-2', contratos: R.contratosDoPlano('anual-13-2', 'aprof-port'),
     presenca: { seg: { entrada: 14, saida: 18 }, ter: null, qua: { entrada: 14, saida: 18 }, qui: null, sex: null }, situacao: 'novo' });
-  const r = R.montarHorario(s, '901');
+  const r = R.montarHorario(s, '901', { reforco: true });
   const v = R.validar(r.estado);
   assert.ok(v.ok);
   assert.ok(!v.avisos.some((x) => (x.alunoIds || []).includes('901')));
@@ -122,6 +122,23 @@ teste('oficina é encaixe: horas que sobram viram oficina (segunda a quinta), se
   const ofi = R.alocacoesDoAluno(r.estado, '901').filter((x) => ['leitura', 'socio'].includes(x.curso));
   assert.ok(ofi.length >= 2);
   assert.ok(R.CURSOS_PADRAO.find((c) => c.id === 'leitura').janelas.every((j) => ['seg', 'ter', 'qua', 'qui'].includes(j.dia)));
+});
+
+teste('reforço fica livre para a equipe marcar: a montagem não encaixa reforço nem preenche as horas livres', () => {
+  const s = R.clonar(demo);
+  s.alunos.push({ id: '903', nome: 'Aluno Reforço', serie: '4º ano', plano: 'anual-45-2', contratos: R.contratosDoPlano('anual-45-2', 'aprof-port'),
+    presenca: { seg: { entrada: 14, saida: 17 }, ter: null, qua: { entrada: 14, saida: 17 }, qui: null, sex: null }, situacao: 'novo' });
+  let r = R.montarHorario(s, '903');
+  let al = R.alocacoesDoAluno(r.estado, '903');
+  assert.deepStrictEqual([...new Set(al.map((x) => x.curso))], ['aprof-port']);
+  assert.ok(r.pendentes.some((x) => x.item === 'reforco-15'));
+  // a equipe marca o reforço na quarta, 14h e 15h; depois a montagem completa com oficinas
+  r.estado.alocacoes.push({ alunoId: '903', slot: 'qua-14', curso: 'reforco-15' }, { alunoId: '903', slot: 'qua-15', curso: 'reforco-15' });
+  r = R.montarHorario(r.estado, '903');
+  al = R.alocacoesDoAluno(r.estado, '903');
+  assert.strictEqual(al.filter((x) => x.curso === 'reforco-15').length, 2);
+  assert.deepStrictEqual(R.pendenciasAluno(r.estado, R.mapaAlunos(r.estado)['903']).semAtividade, []);
+  assert.ok(R.validar(r.estado).ok);
 });
 
 teste('pacotes 2027: horas por semana batem com as tabelas', () => {

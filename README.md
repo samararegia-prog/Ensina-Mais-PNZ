@@ -35,7 +35,7 @@ Os dados ficam salvos só no navegador em uso. Use **Exportar backup** para guar
 
 1. **Aluno**: nome, série, plano (pacote anual, semestral ou avulso), **aprofundamento do pacote** (Português, seg e ter, ou Matemática, qua e qui) e situação. Trocar o aprofundamento remonta o horário.
 2. **Cursos contratados**: no pacote, vêm preenchidos com as horas por semana (dá para ajustar ou somar um curso avulso). Com o plano **Curso avulso (sem pacote)**, aparecem os cursos da série do aluno para marcar, por exemplo só Aprofundamento em Português ou só em Matemática.
-3. **Dias e horários no Center**: marque os dias e a hora de chegada e saída.
+3. **Dias e horários no Center**: marque os dias e a hora de chegada e saída. Se o aluno tem reforço, cada dia mostra as horas para você **marcar o reforço** (ex.: segunda e quarta, ou terça e quinta).
 4. **Horário da semana**: clique em um horário e escolha a atividade. Só ficam liberadas as opções:
    - ofertadas naquele horário na Grade 2027;
    - da série do aluno;
@@ -45,7 +45,7 @@ Os dados ficam salvos só no navegador em uso. Use **Exportar backup** para guar
 
    Opções bloqueadas mostram o motivo (ex.: "Mesas 1º–5º lotada (5/5)").
 
-**Montar horário automaticamente** segue a prioridade do Center: primeiro **aprofundamento e reforço** (e os demais cursos com turma fixa), depois as **oficinas** contratadas. Se sobrar hora livre, coloca um intervalo por dia na Brinquedoteca e completa o resto com **oficina de encaixe** (Leitura ou Socioemocional), para o aluno não ficar com hora vaga. O que não couber fica listado como pendência. Nada é gravado até você clicar em **Cadastrar aluno / Salvar ensalamento** e depois em **Salvar** na barra.
+**Montar horário automaticamente** segue a prioridade do Center: primeiro o **aprofundamento** e os demais cursos com turma fixa. O **reforço não é automático**: enquanto não for marcado, as horas livres ficam livres para ele. Depois de marcar o reforço, a montagem encaixa as **oficinas** contratadas. Se sobrar hora livre, coloca um intervalo por dia na Brinquedoteca e completa o resto com **oficina de encaixe** (Leitura ou Socioemocional), para o aluno não ficar com hora vaga. O que não couber fica listado como pendência. Nada é gravado até você clicar em **Cadastrar aluno / Salvar ensalamento** e depois em **Salvar** na barra.
 
 O cadastro e o **Salvar** ficam bloqueados enquanto houver choque, sala acima da capacidade, curso fora do horário ofertado ou da série do aluno.
 
@@ -66,7 +66,7 @@ No planner, a faixa amarela tem três botões:
 - Programação: sexta, 14h–18h, na sala de Apoio Escolar.
 - O Apoio Escolar pode ter turmas de cursos diferentes no mesmo horário, dividindo os 10 lugares. As outras salas têm uma turma por horário.
 - Robótica: ter e sex, 14h–18h.
-- Reforço 1º–5º: seg a qui, nas mesas redondas. Reforço 6º–9º: Português seg 14–16 ou ter 15–17; Matemática qua 14–16 ou qui 15–17; Ciências qui 14–17, nas cadeiras.
+- Reforço: dois cursos, **1º ao 5º** (mesas redondas) e **6º ao 9º** (cadeiras), de segunda a quinta, 14h–18h. Os dias e horários de cada aluno são marcados pela equipe.
 - Oficinas (Passaporte da Leitura e Socioemocional): horário aberto de segunda a quinta, 14h–18h, usadas como encaixe nas horas livres do aluno.
 - Pacotes: o aprofundamento pode ser de Português ou de Matemática.
 - Lugares: 10 por sala; Reforço com 5 nas mesas e 5 nas cadeiras. Tudo ajustável em "Cursos e horários".

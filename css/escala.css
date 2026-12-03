@@ -527,3 +527,13 @@ table.ens-grade { border-collapse: separate; border-spacing: 4px; width: 100%; m
 .av-op.on { background: var(--cb); color: var(--ci); border-color: var(--cd); }
 .av-op.on .caixa { background: var(--cd); color: #fff; }
 .av-op:hover { box-shadow: 0 0 0 2px var(--accent); }
+
+/* reforço marcado pela equipe (passo 3) */
+.ref-chips { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: .78rem; border-top: 1px dashed var(--line); padding-top: 6px; }
+.ref-chips > span { font-weight: 700; color: var(--c-ref-ink); width: 100%; }
+.ref-chip { min-width: 40px; padding: 3px 6px; border-radius: 4px; border: 1px solid var(--c-ref-bd); background: var(--surface); color: var(--c-ref-ink); cursor: pointer; font-weight: 700; font-size: .78rem; }
+.ref-chip.on { background: var(--c-ref-bd); color: #fff; }
+.ref-chip:disabled { border-style: dashed; color: var(--muted); border-color: var(--line); cursor: not-allowed; text-decoration: line-through; }
+.ref-chip:hover:not(:disabled) { box-shadow: 0 0 0 2px var(--accent); }
+.av-op:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
+.dias-ens > p { grid-column: 1 / -1; margin: 2px 0 0; }

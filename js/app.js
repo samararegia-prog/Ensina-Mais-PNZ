@@ -25,7 +25,7 @@
   function gravar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sem armazenamento */ } }
 
   const estadoValido = (o) => o && o.versao === 2 && Array.isArray(o.alunos) && Array.isArray(o.cursos) && Array.isArray(o.salas) && Array.isArray(o.alocacoes);
-  const REV = 5; // rev 2: oficinas seg–qui 14h–18h · rev 3: Programação sexta 14h–18h · rev 4: Apoio com mais de uma turma · rev 5: sala de Alfabetização
+  const REV = 6; // rev 6: reforço 6º–9º único, seg–qui · rev 2: oficinas seg–qui 14h–18h · rev 3: Programação sexta 14h–18h · rev 4: Apoio com mais de uma turma · rev 5: sala de Alfabetização
   function normalizar(o) {
     if ((o.rev || 1) < REV) {
       if (o.alunos.every((a) => a.demo)) return Object.assign(D.criarDemo(), { rev: REV });
@@ -39,6 +39,20 @@
       if (!o.salas.some((x) => x.id === 'alfab')) o.salas.splice(o.salas.findIndex((x) => x.id === 'apoio') + 1, 0, R.clonar(R.SALAS_PADRAO.find((x) => x.id === 'alfab')));
       const alf = o.cursos.find((x) => x.id === 'alfab');
       if (alf) alf.sala = 'alfab';
+      const antigos = ['reforco-69-port', 'reforco-69-mat', 'reforco-69-cien'];
+      if (o.cursos.some((c) => antigos.includes(c.id))) {
+        o.cursos = o.cursos.filter((c) => !antigos.includes(c.id));
+        const i15 = o.cursos.findIndex((c) => c.id === 'reforco-15');
+        o.cursos.splice(i15 + 1, 0, R.clonar(R.CURSOS_PADRAO.find((c) => c.id === 'reforco-69')));
+        const r15 = o.cursos.find((c) => c.id === 'reforco-15');
+        if (r15) r15.obs = R.CURSOS_PADRAO.find((c) => c.id === 'reforco-15').obs;
+        o.alocacoes.forEach((x) => { if (antigos.includes(x.curso)) x.curso = 'reforco-69'; });
+        o.alunos.forEach((a) => {
+          const h = a.contratos.filter((c) => antigos.includes(c.item)).reduce((n, c) => n + c.horas, 0);
+          if (!h) return;
+          a.contratos = a.contratos.filter((c) => !antigos.includes(c.item)).concat([{ item: 'reforco-69', horas: h }]);
+        });
+      }
       o.rev = REV;
     }
     o.proximoId = o.proximoId || (Math.max(0, ...o.alunos.map((a) => Number(a.id) || 0)) + 1);
@@ -525,6 +539,8 @@
     const errosAluno = vS.erros.filter((e) => (e.alunoIds || []).includes(a.id));
     const prog = R.progresso(s, a);
     const nDias = R.DIAS.filter((d) => a.presenca[d.id]).length;
+    const refItem = a.contratos.find((c) => (R.ITEM[c.item] || { cursos: [] }).cursos.some((id) => (R.cursoPorId(s, id) || {}).cat === 'reforco'));
+    const refCurso = refItem ? R.ITEM[refItem.item].cursos[0] : null;
 
     let h = cabModal(ens.novo ? 'Ensalar novo aluno' : 'Ensalamento · ' + esc(a.nome || 'aluno'), 'Identificador interno #' + esc(a.id) + '. Preencha os dados, os cursos e os dias e horários; depois escolha a atividade de cada horário ou use “Montar horário automaticamente”.');
     if (ens.nota) h += '<div class="explica"><strong>' + esc(ens.nota.titulo) + '</strong>' + ens.nota.p.map((x) => '<p>' + x + '</p>').join('') + '</div>';
@@ -545,11 +561,12 @@
       h += '<p class="nota">Marque os cursos que o aluno comprou separadamente (ex.: só Aprofundamento em Português ou só em Matemática). Depois ajuste as horas por semana, se precisar.</p><div class="avulsos" role="group" aria-label="Cursos avulsos">';
       R.ITENS.filter((it) => it.id !== 'oficinas').forEach((it) => {
         const cs = it.cursos.map((id) => R.cursoPorId(s, id)).filter(Boolean);
-        if (!cs.some((x) => R.serieOk(x, a))) return;
-        const on = a.contratos.some((c) => c.item === it.id);
         const c0 = cs[0];
-        h += '<button type="button" class="av-op cat-' + c0.cat + (on ? ' on' : '') + '" data-acao="ens-toggle-item" data-item="' + it.id + '" aria-pressed="' + on + '">' +
-          '<span class="caixa" aria-hidden="true">' + (on ? '✓' : '') + '</span><span><strong>' + esc(R.nomeItem(s, it.id)) + '</strong><small>' + esc(c0.status === 'definido' ? (c0.obs || '') : 'horário a definir') + '</small></span></button>';
+        const serieOk = cs.some((x) => R.serieOk(x, a));
+        if (!serieOk && c0.cat !== 'reforco') return;
+        const on = a.contratos.some((c) => c.item === it.id);
+        h += '<button type="button" class="av-op cat-' + c0.cat + (on ? ' on' : '') + '" data-acao="ens-toggle-item" data-item="' + it.id + '" aria-pressed="' + on + '"' + (serieOk || on ? '' : ' disabled') + '>' +
+          '<span class="caixa" aria-hidden="true">' + (on ? '✓' : '') + '</span><span><strong>' + esc(R.nomeItem(s, it.id)) + '</strong><small>' + esc(!serieOk ? 'Outra série: o aluno está no ' + a.serie : c0.status === 'definido' ? (c0.obs || '') : 'horário a definir') + '</small></span></button>';
       });
       h += '</div>';
     } else h += '<p class="nota">Preenchido pelo pacote; dá para ajustar ou somar um curso avulso.</p>';
@@ -574,8 +591,13 @@
       const p = a.presenca[d.id];
       h += '<div class="dia-ens' + (p ? ' on' : '') + '"><label class="chk-dia"><input type="checkbox" id="ens-pd-' + d.id + '" data-ens-dia="' + d.id + '" data-campo="vem"' + (p ? ' checked' : '') + '> ' + d.nome.replace('-feira', '') + '</label>' +
         (p ? '<div class="hs"><select id="ens-pe-' + d.id + '" data-ens-dia="' + d.id + '" data-campo="entrada" aria-label="Chega às">' + R.HORAS.map((x) => opt(x, 'chega ' + x + 'h', p.entrada === x)).join('') + '</select>' +
-          '<select id="ens-ps-' + d.id + '" data-ens-dia="' + d.id + '" data-campo="saida" aria-label="Sai às">' + [15, 16, 17, 18].map((x) => opt(x, 'sai ' + x + 'h', p.saida === x, x <= p.entrada)).join('') + '</select></div>' : '<div class="hs mudo">não vem</div>') + '</div>';
+          '<select id="ens-ps-' + d.id + '" data-ens-dia="' + d.id + '" data-campo="saida" aria-label="Sai às">' + [15, 16, 17, 18].map((x) => opt(x, 'sai ' + x + 'h', p.saida === x, x <= p.entrada)).join('') + '</select></div>' +
+          (refCurso ? chipsReforco(s, d.id, p, refCurso) : '') : '<div class="hs mudo">não vem</div>') + '</div>';
     });
+    if (refCurso) {
+      const lr = prog.linhas.find((l) => l.cursos.includes(refCurso));
+      h += '<p class="nota"><strong>Reforço:</strong> clique nas horas de cada dia para marcar o reforço' + (lr ? ' · <span class="' + (lr.falta ? 'meta-falta' : 'meta-ok') + '">' + lr.tem + '/' + lr.horas + 'h marcadas</span>' : '') + '. As demais horas ficam livres até você marcar o reforço.</p>';
+    }
     h += '</div>' + (plano.turnos && nDias !== plano.turnos ? '<p class="meta-falta">O pacote prevê ' + plano.turnos + ' tardes; ' + (nDias === 1 ? 'está marcada 1' : 'estão marcadas ' + nDias) + '.</p>' : '') + '</div>';
 
     // 4. horário
@@ -625,6 +647,19 @@
 
     alvo.innerHTML = h;
     if (foco) { const el = document.getElementById(foco); if (el) el.focus(); }
+  }
+
+  function chipsReforco(s, dia, p, cursoId) {
+    let h = '<div class="ref-chips" role="group" aria-label="Reforço na ' + esc(R.diaPorId(dia).nome) + '"><span>Reforço</span>';
+    for (let hh = p.entrada; hh < p.saida; hh++) {
+      const slot = R.slotId(dia, hh);
+      const atual = ens.alocs.filter((x) => x.slot === slot);
+      const on = atual.some((x) => x.curso === cursoId);
+      const outro = atual.map((x) => R.cursoPorId(s, x.curso)).find((c) => c && c.id !== cursoId && !['oficina', 'intervalo'].includes(c.cat));
+      const motivo = on ? null : outro ? 'aluno já está em ' + outro.curto : motivoEns(s, cursoId, slot);
+      h += '<button type="button" class="ref-chip' + (on ? ' on' : '') + '" data-acao="ens-ref" data-slot="' + slot + '" data-curso="' + cursoId + '" aria-pressed="' + on + '"' + (motivo ? ' disabled title="' + esc(motivo) + '"' : '') + '>' + hh + 'h</button>';
+    }
+    return h + '</div>';
   }
 
   function opcoesPlano(a, faixa) {
@@ -814,7 +849,16 @@
     },
     'ens-montar': () => montarEns(false),
     'ens-limpar': () => { ens.alocs = []; ens.novas = []; ens.pendentes = null; ens.aviso = 'Horário limpo. Nada foi salvo ainda.'; desenharEns(); },
-    'ens-add-ct': () => { ens.aluno.contratos.push({ item: R.faixaDaSerie(ens.aluno.serie) === '69' ? 'reforco-69-port' : 'reforco-15', horas: 2 }); desenharEns(); },
+    'ens-add-ct': () => { ens.aluno.contratos.push({ item: R.faixaDaSerie(ens.aluno.serie) === '69' ? 'reforco-69' : 'reforco-15', horas: 2 }); desenharEns(); },
+    'ens-ref': (el) => {
+      const slot = el.dataset.slot; const c = el.dataset.curso;
+      const on = ens.alocs.some((x) => x.slot === slot && x.curso === c);
+      ens.alocs = ens.alocs.filter((x) => x.slot !== slot || (!on && !['leitura', 'socio', 'intervalo'].includes(x.curso) && x.curso !== c));
+      if (!on) ens.alocs.push({ slot, curso: c });
+      ens.novas = ens.novas.filter((x) => x !== slot);
+      ens.aviso = null;
+      desenharEns();
+    },
     'ens-toggle-item': (el) => {
       const a = ens.aluno; const it = el.dataset.item;
       const i = a.contratos.findIndex((c) => c.item === it);
@@ -848,20 +892,20 @@
         montarAoAbrir: true,
         nota: { titulo: 'Situação 1 · Ensalar aluno novo', p: [
           'Laura (fictícia), 2º ano, Pacote Anual 1º ao 3º de 2 tardes, vem segunda e quarta das 14h às 17h.',
-          'O sistema encaixou primeiro o Aprofundamento (Português, na segunda) e o Reforço nas mesas redondas; as horas que sobraram viraram Oficina (Leitura ou Socioemocional), que tem horário aberto de segunda a quinta.',
-          'Troque “Aprofundamento do pacote” para Matemática: o aprofundamento vai para quarta e o horário é remontado. Clique em qualquer horário para trocar a atividade e depois em “Cadastrar aluno”.'] },
+          'O sistema encaixou o Aprofundamento (Português, na segunda). O reforço fica livre para você marcar: no passo 3, clique nas horas do reforço (ex.: segunda 16h e quarta 14h).',
+          'Depois clique em “Montar horário automaticamente” de novo: as horas que sobrarem viram Oficina (Leitura ou Socioemocional). Para Matemática, troque o “Aprofundamento do pacote”.'] },
       });
     },
     'demo2': () => {
       abrirEnsalamento(null, {
-        aluno: novoDemo({ nome: 'Tiago Rocha', serie: '6º ano', plano: 'avulso', contratos: [{ item: 'aprof-port', horas: 2 }, { item: 'reforco-69-port', horas: 2 }],
-          presenca: Object.assign(presencaVazia(), { seg: { entrada: 14, saida: 17 } }) }),
-        alocs: [{ slot: 'seg-14', curso: 'aprof-port' }, { slot: 'seg-15', curso: 'aprof-port' }, { slot: 'seg-14', curso: 'reforco-69-port' }, { slot: 'seg-15', curso: 'reforco-69-port' }],
+        aluno: novoDemo({ nome: 'Tiago Rocha', serie: '6º ano', plano: 'avulso', contratos: [{ item: 'aprof-port', horas: 2 }, { item: 'reforco-69', horas: 2 }],
+          presenca: Object.assign(presencaVazia(), { seg: { entrada: 14, saida: 18 } }) }),
+        alocs: [{ slot: 'seg-14', curso: 'aprof-port' }, { slot: 'seg-15', curso: 'aprof-port' }, { slot: 'seg-14', curso: 'reforco-69' }, { slot: 'seg-15', curso: 'reforco-69' }],
         sel: 'seg-14',
         nota: { titulo: 'Situação 2 · Choque de horário', p: [
-          'Tiago (fictício), 6º ano, quer Aprofundamento em Português e Reforço de Português (6º ao 9º) e só vem na segunda, das 14h às 17h. Os dois cursos foram marcados na segunda às 14h e às 15h.',
+          'Tiago (fictício), 6º ano, comprou Aprofundamento em Português e Reforço 6º ao 9º, e vem na segunda das 14h às 18h. Os dois cursos foram marcados juntos às 14h e às 15h.',
           'O sistema acusa o choque em vermelho e não deixa salvar. Nas opções de Seg 14h, cada curso só pode ser escolhido sozinho: escolher um tira o outro.',
-          'Saída: o Reforço de Português 6º–9º também tem turma na terça, das 15h às 17h. Escolha Aprofundamento em Português em Seg 14h e 15h, marque a terça no passo 3 (chega 15h) e clique em “Montar horário automaticamente”.'] },
+          'Saída: escolha Aprofundamento em Português em Seg 14h e 15h e, no passo 3, marque o reforço às 16h e 17h da segunda.'] },
       });
     },
     'demo3': () => {
